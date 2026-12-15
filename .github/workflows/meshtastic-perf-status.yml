@@ -91,6 +91,14 @@ jobs:
               internal = (beta.get(rel.get('id')) or {}).get('internalBuildState', '?')
               print(f"  build {a['version']}: processing {a['processingState']}, internal TestFlight {internal}, "
                     f"uploaded {a['uploadedDate']}{', expired' if a.get('expired') else ''}")
+          if builds['data']:
+              # As an annotation too, which can be read without the log.
+              a = builds['data'][0]['attributes']
+              rel = ((builds['data'][0].get('relationships') or {}).get('buildBetaDetail') or {}).get('data') or {}
+              print(f"::notice::newest build {a['version']}: processing {a['processingState']}, "
+                    f"internal TestFlight {(beta.get(rel.get('id')) or {}).get('internalBuildState', '?')}")
+          else:
+              print('::notice::no builds yet')
 
           groups = get(f"/v1/apps/{app['id']}/betaGroups",
                        **{'fields[betaGroups]': 'name,isInternalGroup,hasAccessToAllBuilds'})['data']
