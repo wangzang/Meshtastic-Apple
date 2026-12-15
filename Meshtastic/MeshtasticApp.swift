@@ -59,9 +59,9 @@ struct MeshtasticAppleApp: App {
 		SpatialLookout.migrateEighthTurns()
 #endif
 
-		// Mesh Perf: this fork's builds never start Meshtastic's Datadog, so Karl's test app
+		// Meshtastic Perf: this fork's builds never start Meshtastic's Datadog, so Karl's test app
 		// sends nothing to the Meshtastic project's monitoring.
-		#if !MESH_PERF
+		#if !MESHTASTIC_PERF
 		if Self.shouldInitializeAppServices {
 			// Initialize Datadog
 			// RUM Client Tokens are NOT secret
@@ -114,7 +114,7 @@ struct MeshtasticAppleApp: App {
 		accessoryManager = AccessoryManager.shared
 		accessoryManager.appState = appState
 		if Self.shouldInitializeAppServices {
-			MeshPerf.start(accessoryManager: accessoryManager)
+			MeshtasticPerf.start(accessoryManager: accessoryManager)
 		}
 
 		// Lockdown coordinator. Constructed here so it lives at app scope and is

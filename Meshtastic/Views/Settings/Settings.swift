@@ -610,7 +610,7 @@ struct Settings: View {
 
 	var developersSection: some View {
 		Section(header: Text("Developers")) {
-			// Mesh Perf (perf branch only): BoatPuck's scroll smoothness meter.
+			// Meshtastic Perf (perf branch only): BoatPuck's scroll smoothness meter.
 			NavigationLink {
 				PhonePerfView()
 			} label: {

@@ -4,11 +4,11 @@
 <dict>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
-	<key>MeshPerfSourceBranch</key>
-	<string>$(MESH_PERF_SOURCE_BRANCH)</string>
-	<key>MeshPerfSourceCommit</key>
-	<string>$(MESH_PERF_SOURCE_COMMIT)</string>
-	<key>MeshPerfUploadURL</key>
+	<key>MeshtasticPerfSourceBranch</key>
+	<string>$(MESHTASTIC_PERF_SOURCE_BRANCH)</string>
+	<key>MeshtasticPerfSourceCommit</key>
+	<string>$(MESHTASTIC_PERF_SOURCE_COMMIT)</string>
+	<key>MeshtasticPerfUploadURL</key>
 	<string>https://replay.boatpuck.com/api/perf</string>
 	<key>MeshtasticAppGroup</key>
 	<string>$(MESHTASTIC_APP_GROUP)</string>
@@ -17,7 +17,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Mesh Perf</string>
+	<string>Meshtastic Perf</string>
 	<key>CFBundleDocumentTypes</key>
 	<array>
 		<dict>

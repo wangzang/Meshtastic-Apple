@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 import MetricKit
 
-// Mesh Perf (perf branch of wangzang/Meshtastic-Apple only; never sent upstream): BoatPuck's
+// Meshtastic Perf (perf branch of wangzang/Meshtastic-Apple only; never sent upstream): BoatPuck's
 // PHONE-PERF-01 scroll hitch meter in the Meshtastic app. A page marks its scroll view with
 // .perfScroll("name"); while it scrolls, a display link times every frame (PhonePerfLedger in
 // PhonePerfModel.swift). View bodies and main-thread work say they ran (PhonePerf.body /
@@ -118,8 +118,8 @@ final class PhonePerfMeter: NSObject, ObservableObject {
         return URLSession(configuration: config)
     }()
 
-    private static let lastSentKey = "MeshPerf.perf.lastSent"
-    private static let installKey = "MeshPerf.perf.install"
+    private static let lastSentKey = "MeshtasticPerf.perf.lastSent"
+    private static let installKey = "MeshtasticPerf.perf.install"
 
     override private init() {
         let info = Bundle.main.infoDictionary ?? [:]
@@ -127,8 +127,8 @@ final class PhonePerfMeter: NSObject, ObservableObject {
             let text = (info[key] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
             return text.isEmpty || text.hasPrefix("$(") ? nil : text   // an unexpanded build setting is not a value
         }
-        uploadURL = setting("MeshPerfUploadURL").flatMap(URL.init(string:))
-        uploadKey = setting("MeshPerfUploadKey")
+        uploadURL = setting("MeshtasticPerfUploadURL").flatMap(URL.init(string:))
+        uploadKey = setting("MeshtasticPerfUploadKey")
         let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? FileManager.default.temporaryDirectory
         outbox = PhonePerfOutbox(folder: support.appendingPathComponent("SmoothnessReports", isDirectory: true))
@@ -139,7 +139,7 @@ final class PhonePerfMeter: NSObject, ObservableObject {
 
     // MARK: scrolling
 
-    /// What the rest of the app is doing, read about twice a second. In Mesh Perf `live` is a
+    /// What the rest of the app is doing, read about twice a second. In Meshtastic Perf `live` is a
     /// radio connected and `transfer` is the app's own "high mesh traffic" state.
     func attach(_ conditions: @escaping @MainActor () -> (live: Bool, transfer: Bool)) {
         appConditions = conditions
@@ -227,7 +227,7 @@ final class PhonePerfMeter: NSObject, ObservableObject {
         let pages = ledger.reportPages()
         let scrolled = pages.reduce(0) { $0 + $1.scrollSeconds }
         guard !pages.isEmpty || !metricKit.isEmpty, force || scrolled >= 1 || !metricKit.isEmpty else { return }
-        let app = MeshPerfBuildIdentity.current
+        let app = MeshtasticPerfBuildIdentity.current
         let report = PhonePerfReport(
             id: PhonePerfReport.randomID(), install: installID,
             app: .init(version: app.version.isEmpty ? nil : app.version, build: app.build.isEmpty ? nil : app.build,
@@ -254,7 +254,7 @@ final class PhonePerfMeter: NSObject, ObservableObject {
         guard uploadsConfigured, !outbox.pending().isEmpty,
               policy.shouldSend(now: Date(), lastSent: lastSentAt, lastFailure: lastFailure, force: false) else { return }
         if backgroundTask == .invalid {
-            backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "Mesh Perf smoothness report") { [weak self] in
+            backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "Meshtastic Perf smoothness report") { [weak self] in
                 MainActor.assumeIsolated { self?.endBackgroundTask() }
             }
         }
@@ -462,7 +462,7 @@ struct PhonePerfView: View {
                 LabeledContent("Last checked", value: PhonePerfServerStatus.short(status.lastCheckedUTC) ?? "not yet")
                 LabeledContent("Waiting for a check", value: "\(status.unchecked)")
                 if status.overdue {
-                    Label("Reports have waited over a day and a half: nobody has read them. Ask Claude to read them (crew_usage.py perf --app mesh).",
+                    Label("Reports have waited over a day and a half: nobody has read them. Ask Claude to read them (crew_usage.py perf --app meshtastic).",
                           systemImage: "exclamationmark.triangle")
                         .font(.footnote).foregroundStyle(.orange)
                 }

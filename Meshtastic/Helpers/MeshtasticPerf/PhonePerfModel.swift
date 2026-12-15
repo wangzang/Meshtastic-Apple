@@ -1,6 +1,6 @@
 import Foundation
 
-// Mesh Perf (perf branch of wangzang/Meshtastic-Apple only; never sent upstream). Ported unchanged
+// Meshtastic Perf (perf branch of wangzang/Meshtastic-Apple only; never sent upstream). Ported unchanged
 // from BoatPuck's PHONE-PERF-01 meter (BoatPuck docs/PHONE-PERF.md): while a page scrolls, a
 // display link reports each frame; a frame that arrives much later than the display's own frame
 // time is a hitch, and its lateness is hitch time. Per page this keeps Apple's hitch-time ratio

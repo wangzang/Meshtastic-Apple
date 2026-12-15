@@ -1,6 +1,6 @@
-name: Mesh Perf TestFlight
+name: Meshtastic Perf TestFlight
 
-# Karl's measuring build of the Meshtastic app ("Mesh Perf", com.wangzang.MeshPerf), from the perf
+# Karl's measuring build of the Meshtastic app ("Meshtastic Perf", com.wangzang.MeshtasticPerf), from the perf
 # branch of wangzang/Meshtastic-Apple. Never sent upstream. Every push to perf builds it; with the
 # App Store Connect secrets set it also signs it and uploads it to TestFlight (internal testers).
 # Without them it only compiles, so a push still says whether the code builds.
@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: mesh-perf-${{ github.ref }}
+  group: meshtastic-perf-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -20,7 +20,7 @@ permissions:
 
 env:
   TEAM_ID: SNCTVVDZVL
-  BUNDLE_ID_PREFIX: com.wangzang.MeshPerf
+  BUNDLE_ID_PREFIX: com.wangzang.MeshtasticPerf
 
 jobs:
   testflight:
@@ -49,7 +49,7 @@ jobs:
           MESHTASTIC_BUNDLE_ID_PREFIX = $BUNDLE_ID_PREFIX
           MESHTASTIC_APP_GROUP = group.$BUNDLE_ID_PREFIX
           MESHTASTIC_APP_ENTITLEMENTS = Meshtastic/Meshtastic-PersonalTeam.entitlements
-          MESHTASTIC_SWIFT_CONDITIONS = NO_SIRI MESH_PERF
+          MESHTASTIC_SWIFT_CONDITIONS = NO_SIRI MESHTASTIC_PERF
           EOF
           cat Config/Local.xcconfig
 
@@ -72,18 +72,18 @@ jobs:
         # command line, which echoes build settings into this public log. Without the secret
         # the build still works and keeps its reports on the phone.
         env:
-          MESH_PERF_UPLOAD_KEY: ${{ secrets.MESH_PERF_UPLOAD_KEY }}
+          MESHTASTIC_PERF_UPLOAD_KEY: ${{ secrets.MESHTASTIC_PERF_UPLOAD_KEY }}
         run: |
           plist=Meshtastic/Info.plist
-          if [ -z "$MESH_PERF_UPLOAD_KEY" ]; then
-            echo "::warning::No MESH_PERF_UPLOAD_KEY secret: this build keeps its smoothness reports on the phone."
+          if [ -z "$MESHTASTIC_PERF_UPLOAD_KEY" ]; then
+            echo "::warning::No MESHTASTIC_PERF_UPLOAD_KEY secret: this build keeps its smoothness reports on the phone."
             exit 0
           fi
-          case "$MESH_PERF_UPLOAD_KEY" in
+          case "$MESHTASTIC_PERF_UPLOAD_KEY" in
             perf-*) ;;
-            *) echo "::error::MESH_PERF_UPLOAD_KEY is not a report key"; exit 1 ;;
+            *) echo "::error::MESHTASTIC_PERF_UPLOAD_KEY is not a report key"; exit 1 ;;
           esac
-          /usr/libexec/PlistBuddy -c "Add :MeshPerfUploadKey string $MESH_PERF_UPLOAD_KEY" "$plist" >/dev/null
+          /usr/libexec/PlistBuddy -c "Add :MeshtasticPerfUploadKey string $MESHTASTIC_PERF_UPLOAD_KEY" "$plist" >/dev/null
           echo "Report key added."
 
       - name: Compile only (no secrets)
@@ -98,8 +98,8 @@ jobs:
             -skipPackagePluginValidation -skipMacroValidation \
             CODE_SIGNING_ALLOWED=NO \
             CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" \
-            MESH_PERF_SOURCE_COMMIT="${GITHUB_SHA:0:12}" \
-            MESH_PERF_SOURCE_BRANCH="$GITHUB_REF_NAME" \
+            MESHTASTIC_PERF_SOURCE_COMMIT="${GITHUB_SHA:0:12}" \
+            MESHTASTIC_PERF_SOURCE_BRANCH="$GITHUB_REF_NAME" \
             2>&1 | tee "$RUNNER_TEMP/xcodebuild.log" | grep -E "error:|warning: .*PhonePerf|BUILD (SUCCEEDED|FAILED)|\*\* " || true
           grep -q "BUILD SUCCEEDED" "$RUNNER_TEMP/xcodebuild.log" || {
             echo "── errors ──"; grep -E "error:" "$RUNNER_TEMP/xcodebuild.log" | sort -u | head -60; exit 1; }
@@ -123,7 +123,7 @@ jobs:
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
         run: |
           set -o pipefail
-          archive="$RUNNER_TEMP/MeshPerf.xcarchive"
+          archive="$RUNNER_TEMP/MeshtasticPerf.xcarchive"
           xcodebuild archive \
             -workspace Meshtastic.xcworkspace \
             -scheme Meshtastic \
@@ -136,14 +136,14 @@ jobs:
             -authenticationKeyID "$ASC_KEY_ID" \
             -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
             CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" \
-            MESH_PERF_SOURCE_COMMIT="${GITHUB_SHA:0:12}" \
-            MESH_PERF_SOURCE_BRANCH="$GITHUB_REF_NAME" \
+            MESHTASTIC_PERF_SOURCE_COMMIT="${GITHUB_SHA:0:12}" \
+            MESHTASTIC_PERF_SOURCE_BRANCH="$GITHUB_REF_NAME" \
             2>&1 | tee "$RUNNER_TEMP/xcodebuild.log" | grep -E "error:|ARCHIVE (SUCCEEDED|FAILED)|\*\* " || true
           grep -q "ARCHIVE SUCCEEDED" "$RUNNER_TEMP/xcodebuild.log" || {
             echo "── errors ──"; grep -E "error:" "$RUNNER_TEMP/xcodebuild.log" | sort -u | head -60; exit 1; }
           echo "ARCHIVE=$archive" >> "$GITHUB_ENV"
           app="$(ls -d "$archive"/Products/Applications/*.app | head -1)"
-          for key in CFBundleIdentifier CFBundleDisplayName CFBundleVersion MeshPerfSourceCommit; do
+          for key in CFBundleIdentifier CFBundleDisplayName CFBundleVersion MeshtasticPerfSourceCommit; do
             echo "$key: $(/usr/libexec/PlistBuddy -c "Print :$key" "$app/Info.plist" 2>/dev/null)"
           done
           codesign -d --entitlements - "$app" 2>&1 | grep -E "application-groups|keychain" -A2 || true
@@ -152,8 +152,8 @@ jobs:
         if: steps.secrets.outputs.signed == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: meshperf-dsyms-${{ github.run_number }}-${{ github.sha }}
-          path: ${{ runner.temp }}/MeshPerf.xcarchive/dSYMs
+          name: meshtastic-perf-dsyms-${{ github.run_number }}-${{ github.sha }}
+          path: ${{ runner.temp }}/MeshtasticPerf.xcarchive/dSYMs
           retention-days: 30
           if-no-files-found: warn
 
@@ -178,13 +178,13 @@ jobs:
           PLIST
           xcodebuild -exportArchive \
             -archivePath "$ARCHIVE" \
-            -exportPath "$RUNNER_TEMP/MeshPerf-export" \
+            -exportPath "$RUNNER_TEMP/MeshtasticPerf-export" \
             -exportOptionsPlist "$options" \
             -allowProvisioningUpdates \
             -authenticationKeyPath "$ASC_KEY_PATH" \
             -authenticationKeyID "$ASC_KEY_ID" \
             -authenticationKeyIssuerID "$ASC_ISSUER_ID"
-          echo "::notice::Uploaded Mesh Perf build $GITHUB_RUN_NUMBER (${GITHUB_SHA:0:12}) to TestFlight."
+          echo "::notice::Uploaded Meshtastic Perf build $GITHUB_RUN_NUMBER (${GITHUB_SHA:0:12}) to TestFlight."
 
       - name: Remove private key
         if: always()
