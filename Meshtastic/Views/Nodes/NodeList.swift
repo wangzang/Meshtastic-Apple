@@ -316,6 +316,8 @@ private struct FilteredNodeList: View {
 	/// Kept in view state so a controller swap invalidates this task until SwiftUI remounts the
 	/// list against the new root `.modelContainer` and `databaseResetID`.
 	@State private var boundContainerGeneration = PersistenceController.shared.containerGeneration
+	/// When the list's current scroll began, or nil while it is still. See `NodeListScrollHold`.
+	@State private var scrollingSince: Date?
 
 	var connectedNode: NodeInfoEntity?
 	@Binding var isPresentingDeleteNodeAlert: Bool
@@ -486,6 +488,20 @@ private struct FilteredNodeList: View {
 		}
 		.navigationTitle(String.localizedStringWithFormat("Nodes (%@)".localized, String(displayedNodes.count)))
 		.perfScroll("nodes", size: ["nodes": displayedNodes.count])
+		.onNodeListScrollingChange { isScrolling in
+			if isScrolling {
+				if scrollingSince == nil {
+					scrollingSince = .now
+				}
+			} else {
+				scrollingSince = nil
+				// Catch up at once with what was heard during the scroll.
+				refreshDisplayedNodes()
+			}
+		}
+		.onDisappear {
+			scrollingSince = nil
+		}
 		.task(id: router.selectedTab) {
 			// Recompute the displayed list on a gentle cadence instead of inside `body`.
 			// During live ingestion every packet writes to SwiftData; running displayNodes
@@ -500,7 +516,8 @@ private struct FilteredNodeList: View {
 			refreshDisplayedNodes()
 			while !Task.isCancelled {
 				try? await Task.sleep(for: .milliseconds(350))
-				if router.selectedTab == .nodes {
+				if router.selectedTab == .nodes,
+				   NodeListScrollHold.shouldRefresh(scrollingSince: scrollingSince, now: .now) {
 					refreshDisplayedNodes()
 				} else {
 					purgeDeadDisplayedNodes()
@@ -743,5 +760,36 @@ fileprivate extension NodeFilterParameters {
 		}
 
 		return true
+	}
+}
+
+/// The node list is sorted by last heard and refreshed about three times a second, so on a busy
+/// mesh its rows reorder under a finger that is scrolling them, and each refresh fetches and sorts
+/// every node on the main thread mid-scroll. While the list scrolls its order is held; it catches
+/// up when the scroll stops. A scroll whose end is never reported holds for at most `maxHold`.
+enum NodeListScrollHold {
+	static let maxHold: TimeInterval = 10
+
+	static func shouldRefresh(scrollingSince: Date?, now: Date) -> Bool {
+		guard let scrollingSince else { return true }
+		return now.timeIntervalSince(scrollingSince) >= maxHold
+	}
+}
+
+private extension View {
+	/// Reports when the first scroll view inside starts or stops scrolling (dragged, gliding or
+	/// animating). Scroll phases need iOS 18; on iOS 17 nothing is reported and the list refreshes
+	/// on its cadence as before.
+	@ViewBuilder
+	func onNodeListScrollingChange(_ action: @escaping (Bool) -> Void) -> some View {
+		if #available(iOS 18.0, macOS 15.0, *) {
+			onScrollPhaseChange { oldPhase, newPhase in
+				if oldPhase.isScrolling != newPhase.isScrolling {
+					action(newPhase.isScrolling)
+				}
+			}
+		} else {
+			self
+		}
 	}
 }
