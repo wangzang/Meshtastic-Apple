@@ -55,6 +55,7 @@ struct LocalStatsLog: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("LocalStatsLog")
 		VStack {
 			if !localStats.isEmpty {
 				if !noiseFloorReadings.isEmpty {
@@ -443,6 +444,7 @@ private struct CopyableLocalStatsField: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("CopyableLocalStatsField")
 		Text(value)
 			.font(font)
 			.fontWeight(fontWeight)
@@ -538,6 +540,7 @@ private struct LocalStatsChart: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("LocalStatsChart")
 		VStack(alignment: .leading, spacing: 10) {
 			controlsView
 			chart
@@ -786,6 +789,7 @@ private enum LocalStatsChartRange: String, CaseIterable, Identifiable {
 
 private struct NoiseFloorInfoView: View {
 	var body: some View {
+		let _ = PhonePerf.body("NoiseFloorInfoView")
 		List {
 			Section {
 				Label("Lower values usually mean a quieter receiver environment.", systemImage: "speaker.wave.1")

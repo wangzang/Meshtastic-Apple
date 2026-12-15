@@ -20,6 +20,7 @@ struct FirmwareOTAUpdateSheet: View {
 	let onDismiss: () -> Void
 
 	var body: some View {
+		let _ = PhonePerf.body("FirmwareOTAUpdateSheet")
 		FirmwareUpdateView(
 			stage: FirmwareUpdateStage(statusState),
 			progress: progress,
@@ -74,6 +75,7 @@ struct FirmwareOTASimulatorView: View {
 	@State private var showControlDrawer: Bool = false
 
 	var body: some View {
+		let _ = PhonePerf.body("FirmwareOTASimulatorView")
 		VStack(spacing: 0) {
 			#if DEBUG
 			simulatorControlBar

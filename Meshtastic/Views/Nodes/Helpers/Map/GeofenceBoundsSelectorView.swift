@@ -54,6 +54,7 @@ struct GeofenceBoundsSelectorView: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("GeofenceBoundsSelectorView")
 		SheetNavigationStack {
 			GeometryReader { geo in
 				MapReader { proxy in

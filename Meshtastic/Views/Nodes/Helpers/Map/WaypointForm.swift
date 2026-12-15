@@ -44,6 +44,7 @@ struct WaypointForm: View {
 	@State private var lastUpdatedByNode: NodeInfoEntity?
 
 	var body: some View {
+		let _ = PhonePerf.body("WaypointForm")
 		SheetNavigationStack {
 		Group {
 		if editMode {

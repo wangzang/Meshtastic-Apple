@@ -178,6 +178,7 @@ struct SecurityConfig: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("SecurityConfig")
 		MetadataConfigForm(
 			node: node, title: "Security", overlay: Self.overlay(node: node),
 			request: accessoryManager.requestSecurityConfig,
@@ -252,6 +253,7 @@ private struct PublicKeyRow: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("PublicKeyRow")
 		VStack(alignment: .leading) {
 			HStack(alignment: .firstTextBaseline) {
 				Label(Self.metadata?.label ?? "Public Key", systemImage: "key")
@@ -302,6 +304,7 @@ private struct PrivateKeyRows: View {
 	private var isValid: Bool { SecurityKey.isValid(text) }
 
 	var body: some View {
+		let _ = PhonePerf.body("PrivateKeyRows")
 		VStack(alignment: .leading) {
 			Label(Self.metadata?.label ?? "Private Key", systemImage: "key.fill")
 			SecureInput(String(localized: "Private Key", comment: "Security setting"),
@@ -351,6 +354,7 @@ private struct KeyBackupRow: View {
 	private var keychainKey: String { "PrivateKeyNode\(nodeNum)" }
 
 	var body: some View {
+		let _ = PhonePerf.body("KeyBackupRow")
 		VStack(alignment: .leading) {
 			Label("Key Backup", systemImage: "icloud")
 			HStack(alignment: .firstTextBaseline) {
@@ -423,6 +427,7 @@ private struct AdminKeyRows: View {
 	]
 
 	var body: some View {
+		let _ = PhonePerf.body("AdminKeyRows")
 		keyRows
 			.onAppear { sync() }
 			.onChange(of: config.adminKey) { _, _ in sync() }
@@ -481,6 +486,7 @@ private struct ManagedDeviceRow: View {
 	private var hasAdminKey: Bool { config.adminKey.contains { !$0.isEmpty } }
 
 	var body: some View {
+		let _ = PhonePerf.body("ManagedDeviceRow")
 		VStack(alignment: .leading, spacing: 4) {
 			Toggle(isOn: $config.isManaged) {
 				Label(Self.metadata?.label ?? "Managed Device",
@@ -517,6 +523,7 @@ private struct RegeneratePrivateKeyRow: View {
 	private var idiom: UIUserInterfaceIdiom { UIDevice.current.userInterfaceIdiom }
 
 	var body: some View {
+		let _ = PhonePerf.body("RegeneratePrivateKeyRow")
 		VStack(alignment: .leading) {
 			Divider()
 			HStack(alignment: .firstTextBaseline) {

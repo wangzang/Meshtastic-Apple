@@ -41,6 +41,7 @@ struct NodeInfoItem: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("NodeInfoItem")
 		// Query the current user by node number instead of dereferencing `NodeInfoEntity.user`.
 		// The relationship can retain an invalid backing object after a store reset, whereas this
 		// query drops deleted users and re-renders when live hardware metadata changes.
@@ -165,6 +166,7 @@ private struct NodeInfoHardwareSection: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("NodeInfoHardwareSection")
 		Section {
 			if summary.hwModel == "UNSET" {
 				// MARK: - Unset / Incomplete

@@ -50,6 +50,7 @@ struct BluetoothConfig: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("BluetoothConfig")
 		MetadataConfigForm(
 			node: node, title: "Bluetooth", overlay: Self.overlay(pinIsComplete: $pinIsComplete),
 			canSave: { Self.canSave($0, pinIsComplete: pinIsComplete) },
@@ -74,6 +75,7 @@ private struct BluetoothPINField: View {
 	private var label: String { Config.BluetoothConfig.Fields.fixedPin.metadata?.label ?? "Fixed Pin" }
 
 	var body: some View {
+		let _ = PhonePerf.body("BluetoothPINField")
 		HStack {
 			Label(label, systemImage: "wallet.pass")
 			TextField(label, text: $text)

@@ -17,6 +17,7 @@ private struct ActivityRow: View {
 	let label: String
 
 	var body: some View {
+		let _ = PhonePerf.body("ActivityRow")
 		HStack(spacing: 16) {
 			Image(systemName: systemImage)
 				.font(.system(size: 32))
@@ -41,6 +42,7 @@ private struct DeviceRow: View {
 	let onSelect: (NymeaDiscoveredDevice) -> Void
 
 	var body: some View {
+		let _ = PhonePerf.body("DeviceRow")
 		Button { onSelect(device) } label: {
 			HStack(spacing: 12) {
 				Image(systemName: "wifi.router")
@@ -85,6 +87,7 @@ struct SignalBarsView: View {
 	let color: Color
 
 	var body: some View {
+		let _ = PhonePerf.body("SignalBarsView")
 		HStack(alignment: .bottom, spacing: 2) {
 			ForEach(1...4, id: \.self) { index in
 				RoundedRectangle(cornerRadius: 1.5)
@@ -101,6 +104,7 @@ private struct CopyToast: View {
 	let message: String
 
 	var body: some View {
+		let _ = PhonePerf.body("CopyToast")
 		HStack(spacing: 8) {
 			Image(systemName: "checkmark.circle.fill")
 				.foregroundColor(.green)
@@ -123,6 +127,7 @@ private struct CredentialRow: View {
 	let onCopy: () -> Void
 
 	var body: some View {
+		let _ = PhonePerf.body("CredentialRow")
 		HStack {
 			Text(label)
 				.font(.caption)
@@ -164,6 +169,7 @@ struct WifiProvisioningView: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("WifiProvisioningView")
 		SheetNavigationStack {
 			Group {
 				switch provisioning.state {

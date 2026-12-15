@@ -10,6 +10,7 @@ struct IgnoreNodeButton: View {
 	var node: NodeInfoEntity
 
 	var body: some View {
+		let _ = PhonePerf.body("IgnoreNodeButton")
 		Button(role: .destructive) {
 			guard let connectedNodeNum = accessoryManager.activeDeviceNum else { return }
 			Task {

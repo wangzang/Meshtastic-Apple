@@ -6,6 +6,7 @@ struct TextMessageSize: View {
 	var compact: Bool = false
 
 	var body: some View {
+		let _ = PhonePerf.body("TextMessageSize")
 		ProgressView("\("Bytes".localized): \(totalBytes)", value: Double(totalBytes), total: Double(maxbytes))
 			.accessibilityLabel(NSLocalizedString("Message Size", comment: "VoiceOver label for message size"))
 			.accessibilityValue(String(format: NSLocalizedString("Bytes Used", comment: "VoiceOver value for bytes used"), totalBytes, maxbytes))

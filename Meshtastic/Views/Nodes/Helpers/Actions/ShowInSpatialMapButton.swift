@@ -15,6 +15,7 @@ struct ShowInSpatialMapButton: View {
 	@Environment(\.supportsMultipleWindows) private var supportsMultipleWindows
 
 	var body: some View {
+		let _ = PhonePerf.body("ShowInSpatialMapButton")
 		if supportsMultipleWindows {
 			Button {
 				appState.spatialMapFocus = SpatialMapFocusRequest(nodeNum: nodeNum)

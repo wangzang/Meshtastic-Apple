@@ -20,6 +20,7 @@ struct SettingsSearchResultsView: View {
 	let onSelect: (SettingsSearchEntry) -> Void
 
 	var body: some View {
+		let _ = PhonePerf.body("SettingsSearchResultsView")
 		if results.isEmpty && docs.isEmpty {
 			ContentUnavailableView.search
 		} else {

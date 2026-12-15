@@ -12,6 +12,7 @@ struct LoRaSignalStrengthIndicator: View {
 	let signalStrength: LoRaSignalStrength
 
 	var body: some View {
+		let _ = PhonePerf.body("LoRaSignalStrengthIndicator")
 		HStack {
 			ForEach(0..<3) { bar in
 				RoundedRectangle(cornerRadius: 3)

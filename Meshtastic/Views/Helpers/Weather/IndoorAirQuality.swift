@@ -28,6 +28,7 @@ struct IndoorAirQuality: View {
 	let gradient = Iaq.gradient
 
 	var body: some View {
+		let _ = PhonePerf.body("IndoorAirQuality")
 		let iaqEnum = Iaq.getIaq(for: iaq)
 		VStack {
 			switch displayMode {

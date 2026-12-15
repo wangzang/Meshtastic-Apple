@@ -19,6 +19,7 @@ struct MessageSearchBar: View {
 	var onNext: () -> Void
 
 	var body: some View {
+		let _ = PhonePerf.body("MessageSearchBar")
 		HStack(spacing: 16) {
 			Text(positionText)
 				.font(.caption)

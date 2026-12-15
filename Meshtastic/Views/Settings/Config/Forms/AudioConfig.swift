@@ -50,6 +50,7 @@ struct AudioConfig: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("AudioConfig")
 		MetadataConfigForm(
 			node: node, title: "Audio", overlay: Self.overlay(),
 			request: accessoryManager.requestAudioModuleConfig,

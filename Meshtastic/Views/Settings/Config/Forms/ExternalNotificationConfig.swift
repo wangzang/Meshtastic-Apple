@@ -65,6 +65,7 @@ struct ExternalNotificationConfig: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("ExternalNotificationConfig")
 		MetadataConfigForm(
 			node: node, title: "External Notification", overlay: Self.overlay(),
 			request: accessoryManager.requestExternalNotificationModuleConfig,

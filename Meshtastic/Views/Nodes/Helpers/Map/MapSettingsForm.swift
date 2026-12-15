@@ -49,6 +49,7 @@ struct MapSettingsForm: View {
 	@Binding var enabledOverlayConfigs: Set<UUID>
 
 	var body: some View {
+		let _ = PhonePerf.body("MapSettingsForm")
 
 		SheetNavigationStack {
 			Form {
@@ -501,6 +502,7 @@ private struct WeatherRadarToggle: View {
 	@ObservedObject private var availability = WeatherRadarAvailability.shared
 
 	var body: some View {
+		let _ = PhonePerf.body("WeatherRadarToggle")
 		if availability.isOffered {
 			Toggle(isOn: $showWeatherRadar) {
 				Label {
@@ -534,6 +536,7 @@ private struct DirectLinksToggle: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("DirectLinksToggle")
 		Toggle(isOn: $showDirectLinks) {
 			Label {
 				VStack(alignment: .leading) {

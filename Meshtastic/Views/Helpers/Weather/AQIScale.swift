@@ -11,6 +11,7 @@ import SwiftUI
 struct AQIScale: View {
 
 	var body: some View {
+		let _ = PhonePerf.body("AQIScale")
 		VStack(alignment: .leading) {
 			Text("Air Quality Index (AQI)")
 				.font(.title3)

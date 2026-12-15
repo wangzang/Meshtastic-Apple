@@ -35,6 +35,7 @@ struct MentionAutocomplete: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("MentionAutocomplete")
 		if !filteredNodes.isEmpty {
 			VStack(spacing: 0) {
 				Divider()
@@ -68,6 +69,7 @@ private struct MentionAutocompleteRow: View {
 	let node: NodeInfoEntity
 
 	var body: some View {
+		let _ = PhonePerf.body("MentionAutocompleteRow")
 		HStack(spacing: 12) {
 			CircleText(
 				text: node.user?.shortName ?? "?",

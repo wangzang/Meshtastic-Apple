@@ -26,6 +26,7 @@ struct SpatialTerrainLoadingCard: View {
 	let onClose: () -> Void
 
 	var body: some View {
+		let _ = PhonePerf.body("SpatialTerrainLoadingCard")
 		// Colors fixed like the node card's: over the bright map the glass alone loses contrast.
 		VStack(alignment: .leading, spacing: 10) {
 			HStack(alignment: .firstTextBaseline, spacing: 10) {
@@ -118,6 +119,7 @@ struct SpatialTerrainLoadingAttachment: View {
 	@ObservedObject private var offline = OfflineMapManager.shared
 
 	var body: some View {
+		let _ = PhonePerf.body("SpatialTerrainLoadingAttachment")
 		if let status {
 			SpatialTerrainLoadingCard(status: status, onRetry: model.retryTerrain, onClose: model.dismissTerrainMessage)
 		}

@@ -26,6 +26,7 @@ struct AirQualityIndex: View {
 	let gradient = Aqi.gradient
 
 	var body: some View {
+		let _ = PhonePerf.body("AirQualityIndex")
 
 		let aqiEnum = Aqi.getAqi(for: aqi)
 		VStack {

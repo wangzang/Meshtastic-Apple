@@ -25,6 +25,7 @@ struct PositionAltitudeChart: View {
 	@State private var data: [PositionAltitude] = []
 
 	var body: some View {
+		let _ = PhonePerf.body("PositionAltitudeChart")
 		GroupBox(label: Label("Altitude", systemImage: "mountain.2")) {
 			Chart(data, id: \.time) {
 				LineMark(

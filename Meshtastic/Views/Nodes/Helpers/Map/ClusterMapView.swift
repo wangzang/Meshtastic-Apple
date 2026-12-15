@@ -1404,6 +1404,7 @@ struct ClusterBadge: View {
 	let count: Int
 
 	var body: some View {
+		let _ = PhonePerf.body("ClusterBadge")
 		Text("\(count)")
 			.font(.system(size: 15, weight: .bold, design: .rounded))
 			.foregroundStyle(.white)

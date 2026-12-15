@@ -21,6 +21,7 @@ struct MapWindow: View {
 	@State private var routerToken: UUID?
 
 	var body: some View {
+		let _ = PhonePerf.body("MapWindow")
 		TabView {
 			meshMapView
 				.tabItem {

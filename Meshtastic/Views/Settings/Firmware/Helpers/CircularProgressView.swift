@@ -30,6 +30,7 @@ struct CircularProgressView: View {
 	}
 	
 	var body: some View {
+		let _ = PhonePerf.body("CircularProgressView")
 		ZStack {
 			// 1. Background circle
 			Circle()

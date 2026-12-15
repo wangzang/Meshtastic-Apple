@@ -48,6 +48,7 @@ struct UserConfig: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("UserConfig")
 		
 		Form {
 			Section(header: Text("User Details")) {

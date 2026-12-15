@@ -875,6 +875,8 @@ class AccessoryManager: ObservableObject, MqttClientProxyManagerDelegate {
 		let shouldIgnoreTransientEvent = isClosingConnection || userRequestedConnectionCancellation || activeConnection == nil
 
 		packetsReceived += 1
+		// Mesh Perf: counts packets that arrive while a page scrolls (time 0; the handling is async).
+		PhonePerfMeter.shared.work("radio.event", ms: 0)
 
 		switch event {
 		case .data(let fromRadio):

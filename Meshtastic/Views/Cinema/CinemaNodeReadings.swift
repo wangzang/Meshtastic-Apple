@@ -14,6 +14,7 @@ struct CinemaNodeReadings: View {
 	let reading: CinemaNodeReading
 
 	var body: some View {
+		let _ = PhonePerf.body("CinemaNodeReadings")
 		Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 6) {
 			GridRow {
 				Label(String(localized: "Heard", comment: "Cinema: label on a node's card for when the node was last heard"), systemImage: "clock")

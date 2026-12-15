@@ -16,6 +16,7 @@ struct DeleteNodeButton: View {
 	@ObservedObject private var trackedWidgets = TrackedWidgetNodes.shared
 
 	var body: some View {
+		let _ = PhonePerf.body("DeleteNodeButton")
 		if node.num != connectedNode.num {
 			Button(role: .destructive) {
 				isPresentingAlert = true

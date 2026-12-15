@@ -14,6 +14,7 @@ struct OfflineMapsList: View {
 	@State private var importError: String?
 
 	var body: some View {
+		let _ = PhonePerf.body("OfflineMapsList")
 		List {
 			if let download = manager.activeDownload {
 				Section {
@@ -131,6 +132,7 @@ struct OfflineMapRow: View {
 	let region: OfflineMapRegion
 
 	var body: some View {
+		let _ = PhonePerf.body("OfflineMapRow")
 		HStack(spacing: 12) {
 			OfflineMapThumbnail(region: region)
 			VStack(alignment: .leading, spacing: 2) {
@@ -169,6 +171,7 @@ struct OfflineMapDownloadRow: View {
 	@ObservedObject private var manager = OfflineMapManager.shared
 
 	var body: some View {
+		let _ = PhonePerf.body("OfflineMapDownloadRow")
 		VStack(alignment: .leading, spacing: 8) {
 			HStack {
 				Label(download.name, systemImage: "arrow.down.circle")

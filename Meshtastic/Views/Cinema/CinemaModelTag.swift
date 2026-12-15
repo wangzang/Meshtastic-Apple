@@ -28,6 +28,7 @@ struct CinemaModelTag: View {
 	@State private var reading: CinemaNodeReading?
 
 	var body: some View {
+		let _ = PhonePerf.body("CinemaModelTag")
 		VStack(alignment: .leading, spacing: 10) {
 			HStack(alignment: .top, spacing: 10) {
 				if let reading {

@@ -46,6 +46,7 @@ struct BootloaderUpgradeView: View {
 	@State private var lastFault: BootloaderFault?
 
 	var body: some View {
+		let _ = PhonePerf.body("BootloaderUpgradeView")
 		FirmwareUpdateScreen(
 			title: Text("Bootloader Update", comment: "Title of the bootloader update screen"),
 			onClose: { dismiss() },

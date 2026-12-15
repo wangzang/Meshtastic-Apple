@@ -9,6 +9,7 @@ import SwiftUI
 
 struct NodeListHelp: View {
 	var body: some View {
+		let _ = PhonePerf.body("NodeListHelp")
 		SheetNavigationStack {
 			List {
 				Section {

@@ -68,6 +68,7 @@ struct ImportDeviceProfileView: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("ImportDeviceProfileView")
 		SheetNavigationStack {
 			Group {
 				switch phase {

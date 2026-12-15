@@ -36,6 +36,7 @@ struct EnvironmentMetricsLog: View {
 	@State private var populatedColumnIDs: Set<String> = []
 
 	var body: some View {
+		let _ = PhonePerf.body("EnvironmentMetricsLog")
 		VStack {
 			if totalReadings > 0 {
 				VStack {
@@ -154,6 +155,7 @@ struct EnvironmentMetricsLog: View {
 		}
 
 		.navigationTitle("Environment Metrics Log")
+		.perfScroll("log.environment")
 		.navigationBarTitleDisplayMode(.inline)
 		.toolbar {
 			ToolbarItem(placement: .topBarTrailing) {

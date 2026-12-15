@@ -46,6 +46,7 @@ struct LabelPrintView: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("LabelPrintView")
 		NavigationStack {
 			List {
 				if templates.count > 1 {

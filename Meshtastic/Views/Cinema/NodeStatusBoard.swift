@@ -36,6 +36,7 @@ struct NodeStatusBoard: View {
 	private var maxRows: Int { portrait ? 8 : 6 }
 
 	var body: some View {
+		let _ = PhonePerf.body("NodeStatusBoard")
 		// A ZStack, not a Group: the modifiers below on an empty Group attach to nothing, so the
 		// task that reads the first sheet would never start.
 		ZStack {
@@ -253,6 +254,7 @@ private struct StatusRow: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("StatusRow")
 		Group {
 			if portrait {
 				standing

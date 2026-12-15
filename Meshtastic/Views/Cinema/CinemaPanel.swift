@@ -37,6 +37,7 @@ struct CinemaPanel: View {
 	@AppStorage(CinemaOrbit.speedKey) private var earthSpeed = 1
 
 	var body: some View {
+		let _ = PhonePerf.body("CinemaPanel")
 		VStack(spacing: 12) {
 			Picker(String(localized: "Environment", comment: "Cinema: picker for the place the big screen is set in"), selection: $environment) {
 				ForEach(CinemaEnvironment.allCases) { environment in

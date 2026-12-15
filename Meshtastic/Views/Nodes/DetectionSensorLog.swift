@@ -32,6 +32,7 @@ struct DetectionSensorLog: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("DetectionSensorLog")
 		VStack {
 			if chartData.count > 0 {
 				GroupBox(label: Label("\(chartData.count) Total Detection Events", systemImage: "sensor")) {

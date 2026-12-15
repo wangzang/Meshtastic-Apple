@@ -17,6 +17,7 @@ struct NodeWeatherForecastView: View {
 	@State private var forecast: NodeWeatherForecast = placeholderForecast
 
 	var body: some View {
+		let _ = PhonePerf.body("NodeWeatherForecastView")
 		VStack {
 			chart
 				.frame(width: 400)

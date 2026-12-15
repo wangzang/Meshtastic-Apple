@@ -14,6 +14,7 @@ struct LockdownSection: View {
 	@Binding var showLockNowAlert: Bool
 
 	var body: some View {
+		let _ = PhonePerf.body("LockdownSection")
 		switch lockdown.state {
 		case .unlocked(let bootsRemaining, let validUntilEpoch):
 			Section(header: Text("Lockdown")) {

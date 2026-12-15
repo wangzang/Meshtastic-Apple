@@ -26,6 +26,7 @@ struct ESP32OTAIntroSheet: View {
 	@State private var chosenRoute: Route?
 
 	var body: some View {
+		let _ = PhonePerf.body("ESP32OTAIntroSheet")
 		Group {
 			content(for: chosenRoute ?? route)
 		}

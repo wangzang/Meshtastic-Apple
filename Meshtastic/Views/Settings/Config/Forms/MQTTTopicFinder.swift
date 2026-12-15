@@ -79,6 +79,7 @@ struct MQTTTopicFinder: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("MQTTTopicFinder")
 		SheetNavigationStack {
 			List {
 				statusSection
@@ -326,6 +327,7 @@ private struct TopicRow: View {
 	let action: () -> Void
 
 	var body: some View {
+		let _ = PhonePerf.body("TopicRow")
 		Button(action: action) {
 			HStack {
 				VStack(alignment: .leading, spacing: 2) {

@@ -21,6 +21,7 @@ struct LookoutNodeCard: View {
 	let onClose: () -> Void
 
 	var body: some View {
+		let _ = PhonePerf.body("LookoutNodeCard")
 		Group {
 			if labels.count == 1 {
 				LookoutNodeDetail(label: labels[0], onBack: nil, onShowOnMap: onShowOnMap, onShowOnScreen: onShowOnScreen, onClose: onClose)
@@ -79,6 +80,7 @@ private struct LookoutNodeDetail: View {
 	@State private var reading: CinemaNodeReading?
 
 	var body: some View {
+		let _ = PhonePerf.body("LookoutNodeDetail")
 		VStack(alignment: .leading, spacing: 12) {
 			HStack(alignment: .top, spacing: 10) {
 				if let onBack {
@@ -143,6 +145,7 @@ private struct LookoutCardCloseButton: View {
 	let action: () -> Void
 
 	var body: some View {
+		let _ = PhonePerf.body("LookoutCardCloseButton")
 		Button(action: action) {
 			Image(systemName: "xmark")
 		}

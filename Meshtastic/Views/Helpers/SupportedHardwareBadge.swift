@@ -35,6 +35,7 @@ struct SupportedHardwareBadge: View {
 	}
 	
 	var body: some View {
+		let _ = PhonePerf.body("SupportedHardwareBadge")
 		if inline {
 			inlineBody
 		} else if let activelySupported = presentation?.activelySupported {

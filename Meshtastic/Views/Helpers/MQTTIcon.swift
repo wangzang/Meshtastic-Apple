@@ -17,6 +17,7 @@ struct MQTTIcon: View {
 	@State var isPopoverOpen = false
 
 	var body: some View {
+		let _ = PhonePerf.body("MQTTIcon")
 		Button( action: {
 			if topic.length > 0 {self.isPopoverOpen.toggle()}
 		}) {

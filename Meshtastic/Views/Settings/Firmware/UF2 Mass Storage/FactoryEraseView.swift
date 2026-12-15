@@ -54,6 +54,7 @@ struct FactoryEraseView: View {
 	@State private var boardID: String?
 
 	var body: some View {
+		let _ = PhonePerf.body("FactoryEraseView")
 		FirmwareUpdateScreen(
 			title: Text("Factory Erase", comment: "Title of the factory erase screen"),
 			onClose: { dismiss() },

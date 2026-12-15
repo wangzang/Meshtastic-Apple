@@ -28,6 +28,7 @@ struct RetryButton: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("RetryButton")
 		Button {
 			isShowingDetails = true
 		} label: {

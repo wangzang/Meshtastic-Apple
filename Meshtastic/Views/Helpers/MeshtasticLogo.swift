@@ -14,6 +14,7 @@ struct MeshtasticLogo: View {
 	// not on Connect, not anywhere. Event branding lives in the Connect screen's device box
 	// (see Connect.swift), never in this top-left nav logo.
 	var body: some View {
+		let _ = PhonePerf.body("MeshtasticLogo")
 		Link(destination: URL(string: "meshtastic:///settings/about")!) {
 			standardLogo
 		}

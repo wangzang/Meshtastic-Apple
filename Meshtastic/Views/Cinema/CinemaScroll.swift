@@ -29,6 +29,7 @@ struct CinemaScroll<Board: View>: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("CinemaScroll")
 		let unrolled: CGFloat = rolled ? 0 : 1
 		ScrollLayout(unrolled: unrolled) {
 			content()

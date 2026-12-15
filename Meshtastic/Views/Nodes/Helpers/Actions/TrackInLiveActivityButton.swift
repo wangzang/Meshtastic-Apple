@@ -22,6 +22,7 @@ struct TrackInLiveActivityButton: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("TrackInLiveActivityButton")
 		let isTracking = liveActivities.currentMode == .trackNode(num: nodeNum)
 		if isTracking || canStart {
 			Button {

@@ -37,6 +37,7 @@ struct ESP32BLEOTASheet: View {
 	@State private var otaTask: Task<Void, Never>?
 	
 	var body: some View {
+		let _ = PhonePerf.body("ESP32BLEOTASheet")
 		FirmwareOTAUpdateSheet(
 			progress: ota.transferProgress,
 			statusState: ota.otaStatus,

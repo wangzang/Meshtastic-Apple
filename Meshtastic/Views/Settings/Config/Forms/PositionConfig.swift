@@ -119,6 +119,7 @@ struct PositionConfig: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("PositionConfig")
 		MetadataConfigForm(
 			node: node, title: "Position", overlay: Self.overlay(node: node),
 			request: accessoryManager.requestPositionConfig,
@@ -144,6 +145,7 @@ private struct FixedPositionRow: View {
 	private var turningOn: Bool { config.fixedPosition }
 
 	var body: some View {
+		let _ = PhonePerf.body("FixedPositionRow")
 		VStack(alignment: .leading, spacing: 4) {
 			Toggle(isOn: $config.fixedPosition) {
 				Label(Self.metadata?.label ?? "Fixed Position", systemImage: "location.square.fill")

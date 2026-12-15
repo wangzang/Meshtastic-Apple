@@ -12,6 +12,7 @@ struct FormattingToolbarButtons: View {
 	@State private var pendingLinkRange: Range<String.Index>?
 
 	var body: some View {
+		let _ = PhonePerf.body("FormattingToolbarButtons")
 		Group {
 			ForEach(MarkdownStyle.allCases, id: \.self) { style in
 				Button {

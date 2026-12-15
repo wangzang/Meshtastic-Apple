@@ -11,6 +11,7 @@ struct ClientHistoryButton: View {
 	private var isPresentingAlert = false
 
     var body: some View {
+    	let _ = PhonePerf.body("ClientHistoryButton")
 		Button {
 			Task {
 				do {

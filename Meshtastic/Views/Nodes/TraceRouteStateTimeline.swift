@@ -14,6 +14,7 @@ struct TraceRouteStateTimeline<Content: View>: View {
 	@ViewBuilder let content: (Date) -> Content
 
 	var body: some View {
+		let _ = PhonePerf.body("TraceRouteStateTimeline")
 		if route.state() == .pending {
 			TimelineView(.periodic(from: .now, by: 10)) { timeline in
 				content(timeline.date)

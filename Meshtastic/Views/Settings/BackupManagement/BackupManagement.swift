@@ -39,6 +39,7 @@ struct BackupManagement: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("BackupManagement")
 		List {
 			// Total storage section
 			Section {

@@ -184,6 +184,7 @@ struct CinemaScreen: View {
 	@State private var radioSetupRequest: RadioSetupRequest?
 
 	var body: some View {
+		let _ = PhonePerf.body("CinemaScreen")
 		let section = model.section
 		let router = model.router(for: section)
 		let shape = RoundedRectangle(cornerRadius: Self.cornerRadius, style: .continuous)
@@ -265,6 +266,7 @@ private struct CinemaScreenGate: View {
 	@EnvironmentObject private var appState: AppState
 
 	var body: some View {
+		let _ = PhonePerf.body("CinemaScreenGate")
 		VStack(spacing: 24) {
 			Image(systemName: "macwindow")
 				.font(.system(size: 64))
@@ -302,6 +304,7 @@ struct CinemaTabStrip: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("CinemaTabStrip")
 		// The system segmented control draws the one selection highlight.
 		Picker(String(localized: "Section", comment: "Cinema: the picker above the front screen that picks the app section it shows"), selection: $model.section) {
 			ForEach(CinemaSection.allCases) { section in

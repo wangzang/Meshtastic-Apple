@@ -71,6 +71,7 @@ struct DetectionSensorConfig: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("DetectionSensorConfig")
 		MetadataConfigForm(
 			node: node, title: "Detection Sensor", overlay: Self.overlay(role: role),
 			request: accessoryManager.requestDetectionSensorModuleConfig,
@@ -104,6 +105,7 @@ private struct DetectionEnabledRows: View {
 	private static let metadata = FieldMetadataRegistry.get("meshtastic.ModuleConfig.DetectionSensorConfig", tag: 1)
 
 	var body: some View {
+		let _ = PhonePerf.body("DetectionEnabledRows")
 		VStack(alignment: .leading, spacing: 4) {
 			Toggle(isOn: $config.enabled) {
 				Label(Self.metadata?.label ?? "Enabled", systemImage: "dot.radiowaves.right")

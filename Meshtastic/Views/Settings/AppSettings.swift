@@ -39,6 +39,7 @@ struct AppSettings: View {
 		UserDefaults.autoconnectOnDiscovery = newValue
 	})
 	var body: some View {
+		let _ = PhonePerf.body("AppSettings")
 		VStack {
 			Form {
 				Section(header: Text("App Settings")) {
@@ -255,6 +256,7 @@ struct BuildTestNode: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("BuildTestNode")
 		VStack {
 			if let previewNode {
 				switch nodeListDensity {
@@ -334,6 +336,7 @@ private struct BuildTestNodeStandardRow: View {
 	private var modemPreset: ModemPresets { ModemPresets(rawValue: UserDefaults.modemPreset) ?? .longFast }
 
 	var body: some View {
+		let _ = PhonePerf.body("BuildTestNodeStandardRow")
 		// Plain VStack, not LazyVStack: a LazyVStack inside a List cell returns inconsistent
 		// self-sized heights and trips the recursive layout-loop trap on iOS 18+/26.
 		VStack(alignment: .leading) {
@@ -402,6 +405,7 @@ private struct BuildTestNodeCompactRow: View {
 	let node: BuildTestNodeSnapshot
 
 	var body: some View {
+		let _ = PhonePerf.body("BuildTestNodeCompactRow")
 		// Plain VStack, not LazyVStack: a LazyVStack inside a List cell returns inconsistent
 		// self-sized heights and trips the recursive layout-loop trap on iOS 18+/26.
 		VStack(alignment: .leading) {

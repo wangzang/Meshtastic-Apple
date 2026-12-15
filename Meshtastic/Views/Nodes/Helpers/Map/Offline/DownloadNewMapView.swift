@@ -24,6 +24,7 @@ struct DownloadNewMapView: View {
 	private let defaultSpan = MKCoordinateSpan(latitudeDelta: 0.5, longitudeDelta: 0.5)
 
 	var body: some View {
+		let _ = PhonePerf.body("DownloadNewMapView")
 		List {
 			if query.isEmpty, let coordinate = LocationsHandler.currentPreciseLocation {
 				Section {

@@ -25,6 +25,7 @@ struct DistanceText: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("DistanceText")
 
 		if isCompact {
 			Text("\(distanceFormatter.string(fromDistance: Double(meters)))")

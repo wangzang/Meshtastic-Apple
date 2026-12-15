@@ -15,6 +15,7 @@ struct MetricsChartStack: View {
 	let points: [TelemetryEntity]
 
 	var body: some View {
+		let _ = PhonePerf.body("MetricsChartStack")
 		if groups.count > 2 {
 			ScrollView {
 				charts

@@ -20,6 +20,7 @@ struct TextMessageField: View {
 	@State private var mentionQuery: String? = nil
 
 	var body: some View {
+		let _ = PhonePerf.body("TextMessageField")
 		if #available(iOS 18.0, macOS 15.0, *) {
 			FormattingComposeArea(
 				typingMessage: $typingMessage,
@@ -197,6 +198,7 @@ private struct FormattingComposeArea: View {
 	@State private var mentionQuery: String? = nil
 
 	var body: some View {
+		let _ = PhonePerf.body("FormattingComposeArea")
 		VStack(spacing: 0) {
 			MessagePreview(text: typingMessage)
 			if let query = mentionQuery {

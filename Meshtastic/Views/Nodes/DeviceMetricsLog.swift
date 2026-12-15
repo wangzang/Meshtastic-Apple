@@ -35,6 +35,7 @@ struct DeviceMetricsLog: View {
 	@State private var chartSelection: Date?
 
 	var body: some View {
+		let _ = PhonePerf.body("DeviceMetricsLog")
 		VStack {
 			if totalReadings > 0 {
 				if chartData.count > 0 {
@@ -250,6 +251,7 @@ struct DeviceMetricsLog: View {
 			refreshMetrics()
 		}
 		.navigationTitle("Device Metrics Log")
+		.perfScroll("log.device")
 		.navigationBarTitleDisplayMode(.inline)
 		.toolbar {
 			ToolbarItem(placement: .topBarTrailing) {

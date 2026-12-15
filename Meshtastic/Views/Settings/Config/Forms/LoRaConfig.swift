@@ -142,6 +142,7 @@ struct LoRaConfig: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("LoRaConfig")
 		MetadataConfigForm(
 			node: node, title: "LoRa", overlay: Self.overlay(node: node),
 			canSave: { Self.canSave($0, node: node) },
@@ -196,6 +197,7 @@ private struct RegionRow: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("RegionRow")
 		VStack(alignment: .leading) {
 			Picker(Self.metadata?.label ?? "Region", selection: selection) {
 				ForEach(RegionCodes.selectable(supports2_8: supports2_8)) { region in
@@ -222,6 +224,7 @@ struct LicensedBandNotice: View {
 	let isLicensed: Bool
 
 	var body: some View {
+		let _ = PhonePerf.body("LicensedBandNotice")
 		HStack(alignment: .top, spacing: 8) {
 			Image(systemName: isLicensed ? "checkmark.seal.fill" : "exclamationmark.triangle.fill")
 				.foregroundColor(isLicensed ? .green : .orange)
@@ -246,6 +249,7 @@ struct LicensedBandNotice: View {
 /// Shown when the radio reports a region this app cannot write back.
 struct UnsupportedRegionNotice: View {
 	var body: some View {
+		let _ = PhonePerf.body("UnsupportedRegionNotice")
 		Label("This radio uses a newer region that this app does not support. Choose a supported region before saving.",
 			  systemImage: "exclamationmark.triangle.fill")
 			.foregroundStyle(.orange)
@@ -286,6 +290,7 @@ private struct ModemPresetRow: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("ModemPresetRow")
 		VStack(alignment: .leading) {
 			Picker(Self.metadata?.label ?? "Presets", selection: selection) {
 				ForEach(available) { preset in
@@ -335,6 +340,7 @@ private struct BandwidthRow: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("BandwidthRow")
 		CustomBandwidthPicker(
 			selection: selection,
 			options: Bandwidths.selectable(region: region, pioEnv: node?.myInfo?.pioEnv),
@@ -378,6 +384,7 @@ private struct CodingRateRows: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("CodingRateRows")
 		VStack(alignment: .leading) {
 			Text("Coding Rate")
 			Text(CodingRates.description(for: normalized, modemPreset: preset))
@@ -435,6 +442,7 @@ private struct CustomBandwidthPicker: View {
 	let validationIssue: Bandwidths.ValidationIssue?
 
 	var body: some View {
+		let _ = PhonePerf.body("CustomBandwidthPicker")
 		VStack(alignment: .leading, spacing: 8) {
 			Picker("Bandwidth", selection: $selection) {
 				if validationIssue == .unsupported {

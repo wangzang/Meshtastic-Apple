@@ -19,6 +19,7 @@ struct ShowcaseNodeCard: View {
 	static let width: CGFloat = 560
 
 	var body: some View {
+		let _ = PhonePerf.body("ShowcaseNodeCard")
 		VStack(alignment: .leading, spacing: 22) {
 			header
 			LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
@@ -153,6 +154,7 @@ struct ShowcaseModelCard: View {
 	let onClose: () -> Void
 
 	var body: some View {
+		let _ = PhonePerf.body("ShowcaseModelCard")
 		VStack(alignment: .leading, spacing: 10) {
 			HStack(alignment: .top, spacing: 10) {
 				VStack(alignment: .leading, spacing: 2) {
@@ -222,6 +224,7 @@ struct ShowcaseControlPanel: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("ShowcaseControlPanel")
 		VStack(spacing: 10) {
 			HStack {
 				Label(String(localized: "Meshtastic Hardware Showcase", comment: "Showcase: title of the immersive space's control panel"), systemImage: "storefront")

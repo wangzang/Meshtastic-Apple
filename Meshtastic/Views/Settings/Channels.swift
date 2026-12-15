@@ -160,6 +160,7 @@ struct Channels: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("Channels")
 
 		VStack {
 			List {
@@ -541,6 +542,7 @@ private struct ChannelConfigSummaryRow: View {
 	let summary: ChannelFrequencySummary
 
 	var body: some View {
+		let _ = PhonePerf.body("ChannelConfigSummaryRow")
 		HStack(spacing: 8) {
 			Image(systemName: "antenna.radiowaves.left.and.right")
 				.foregroundStyle(.secondary)
@@ -578,6 +580,7 @@ private struct ChannelRow: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("ChannelRow")
 		HStack(alignment: .center, spacing: 10) {
 			CircleText(text: String(channel.index), color: .accentFill, circleSize: 45)
 				.padding(.trailing, 5)
@@ -617,6 +620,7 @@ private struct ChannelStatusIcon: View {
 	let accessibilityLabel: String
 
 	var body: some View {
+		let _ = PhonePerf.body("ChannelStatusIcon")
 		Image(systemName: systemImage)
 			.font(.caption)
 			.foregroundStyle(color)

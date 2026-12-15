@@ -13,6 +13,7 @@ struct BatteryCompact: View {
 	var color: Color
 
 	var body: some View {
+		let _ = PhonePerf.body("BatteryCompact")
 		// Group the battery icon and label in a single accessible container
 		HStack(alignment: .center, spacing: 0) {
 			if let batteryLevel {

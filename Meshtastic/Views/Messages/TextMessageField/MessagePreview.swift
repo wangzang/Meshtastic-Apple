@@ -6,6 +6,7 @@ struct MessagePreview: View {
 	let text: String
 
 	var body: some View {
+		let _ = PhonePerf.body("MessagePreview")
 		if containsMarkdownSyntax(text) {
 			HStack {
 				Spacer()

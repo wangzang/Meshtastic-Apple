@@ -48,6 +48,7 @@ struct AirQualityMetricsLog: View {
 	private let metricsType: Int32 = 3
 
 	var body: some View {
+		let _ = PhonePerf.body("AirQualityMetricsLog")
 		VStack {
 			// Gate on recent (last 7 days) data, not the all-time count: a node with only older
 			// readings would otherwise satisfy the count but render an empty chart/table.

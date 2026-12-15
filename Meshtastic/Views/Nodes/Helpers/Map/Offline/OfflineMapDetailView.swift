@@ -32,6 +32,7 @@ struct OfflineMapDetailView: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("OfflineMapDetailView")
 		List {
 			Section {
 				OfflineMapThumbnail(region: current, size: previewSize, cornerRadius: 12)

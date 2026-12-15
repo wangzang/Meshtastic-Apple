@@ -43,6 +43,7 @@ struct AmbientLightingConfig: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("AmbientLightingConfig")
 		MetadataConfigForm(
 			node: node, title: "Ambient Lighting", overlay: Self.overlay(),
 			request: accessoryManager.requestAmbientLightingConfig,
@@ -96,6 +97,7 @@ private struct AmbientColorPicker: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("AmbientColorPicker")
 		HStack {
 			Image(systemName: "eyedropper")
 				.foregroundColor(.accentColor)

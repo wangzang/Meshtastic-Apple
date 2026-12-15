@@ -14,6 +14,7 @@ struct MapSnrLabel: View {
 	let color: Color
 
 	var body: some View {
+		let _ = PhonePerf.body("MapSnrLabel")
 		Text("\(snr.formatted(.number.precision(.fractionLength(1)))) dB")
 			.font(.system(size: 10, weight: .bold))
 			.monospacedDigit()

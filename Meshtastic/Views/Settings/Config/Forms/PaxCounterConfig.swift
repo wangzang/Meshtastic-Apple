@@ -39,6 +39,7 @@ struct PaxCounterConfig: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("PaxCounterConfig")
 		// The old screen watched the wrong config for its remote-admin banner
 		// (`\.powerConfig`); the form reads its own entity key path, so that is fixed here.
 		MetadataConfigForm(

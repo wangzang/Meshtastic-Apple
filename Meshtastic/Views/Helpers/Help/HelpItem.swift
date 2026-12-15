@@ -21,6 +21,7 @@ struct HelpItem: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("HelpItem")
 		HStack(spacing: compact ? 8 : 12) {
 			symbol
 				.frame(width: compact ? 24 : 40, height: compact ? 24 : 40)

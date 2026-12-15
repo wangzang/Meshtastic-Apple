@@ -102,6 +102,7 @@ struct DocBrowserView: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("DocBrowserView")
 		Group {
 			if pages.isEmpty {
 				ContentUnavailableView(

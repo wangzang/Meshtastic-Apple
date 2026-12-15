@@ -13,6 +13,7 @@ struct BootloaderFaultNotice: View {
 	let fault: BootloaderFault
 
 	var body: some View {
+		let _ = PhonePerf.body("BootloaderFaultNotice")
 		Label {
 			VStack(alignment: .leading, spacing: 4) {
 				Text("The bootloader recorded a fault before this boot. Include this line when you report a problem with this radio.")

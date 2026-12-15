@@ -59,6 +59,7 @@ struct ContentView: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("ContentView")
 		appUpdateTriggers(watchingState)
 	}
 
@@ -394,6 +395,7 @@ struct ContentView: View {
 		}
 
 		var body: some View {
+			let _ = PhonePerf.body("ActiveContent")
 			content
 				.environment(\.eventFirmwarePresentation, eventPresentation)
 				.environment(\.openEventFirmwareInfo) {
@@ -550,6 +552,7 @@ struct DatabaseResettingPlaceholder: View {
 	var isUpgradingStore = false
 
 	var body: some View {
+		let _ = PhonePerf.body("DatabaseResettingPlaceholder")
 		VStack(spacing: 16) {
 			ProgressView()
 				.controlSize(.large)
@@ -589,6 +592,7 @@ private struct LegacyTabContent<Content: View>: View {
 	@State private var hasActivated = false
 
 	var body: some View {
+		let _ = PhonePerf.body("LegacyTabContent")
 		Group {
 			if hasActivated {
 				content()

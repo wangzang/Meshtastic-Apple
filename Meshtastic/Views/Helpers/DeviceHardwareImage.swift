@@ -35,6 +35,7 @@ struct DeviceHardwareImage: View {
 	}
 	
 	var body: some View {
+		let _ = PhonePerf.body("DeviceHardwareImage")
 		// Pass the raw fetched results to the logic layer
 		DeviceHardwareImageProcessor(hardware: hardwareResults, hardwareModel: hardwareModel)
 	}
@@ -58,6 +59,7 @@ private struct DeviceHardwareImageProcessor: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("DeviceHardwareImageProcessor")
 		DeviceHardwareImageLayout(
 			images: sortedImages,
 			isLoading: meshtasticAPI.isLoadingDeviceList
@@ -107,6 +109,7 @@ private struct DeviceHardwareImageLayout: View {
 	let isLoading: Bool
 	
 	var body: some View {
+		let _ = PhonePerf.body("DeviceHardwareImageLayout")
 		Color.clear
 			.aspectRatio(1, contentMode: .fit)
 			.overlay {
@@ -174,6 +177,7 @@ private struct SingleImageView: View {
 	@State private var svg: SVG?
 	
 	var body: some View {
+		let _ = PhonePerf.body("SingleImageView")
 		Group {
 			if let svg = svg {
 				SVGView(svg: svg)

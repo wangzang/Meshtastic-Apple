@@ -20,6 +20,7 @@ struct RtttlConfig: View {
 	@State var ringtone: String = ""
 	
 	var body: some View {
+		let _ = PhonePerf.body("RtttlConfig")
 		Form {
 			ConfigHeader(title: "Ringtone", config: \.rtttlConfig, node: node, onAppear: setRtttLConfigValue)
 			

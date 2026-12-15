@@ -22,6 +22,7 @@ struct MessageText: View {
 	@State private var isShowingTranslationPresentation = false
 
 	var body: some View {
+		let _ = PhonePerf.body("MessageText")
 		messageContent
 			.environment(\.openURL, OpenURLAction { url in
 				handleURL(url)

@@ -30,6 +30,7 @@ struct ConfigFormFieldRow<M: ConfigSchemaMessage>: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("ConfigFormFieldRow")
 		switch field.control {
 		case .custom(let make):
 			make($config)
@@ -94,6 +95,7 @@ private struct BoolRow: View {
 	@Binding var isOn: Bool
 
 	var body: some View {
+		let _ = PhonePerf.body("BoolRow")
 		Toggle(isOn: $isOn) {
 			if let symbol {
 				Label(label, systemImage: symbol)
@@ -112,6 +114,7 @@ private struct IntegerRow<M: ConfigSchemaMessage>: View {
 	@Binding var value: Int
 
 	var body: some View {
+		let _ = PhonePerf.body("IntegerRow")
 		if case .nonZeroToggle(let onValue, let inner) = field.control {
 			NonZeroToggle(label: label, symbol: field.symbol, onValue: Int(onValue), value: $value) {
 				// The toggle above already carries the field's one label, so the value
@@ -230,6 +233,7 @@ private struct NonZeroToggle<Inner: View>: View {
 	@ViewBuilder let inner: () -> Inner
 
 	var body: some View {
+		let _ = PhonePerf.body("NonZeroToggle")
 		Toggle(isOn: Binding(get: { value != 0 }, set: { value = $0 ? (value == 0 ? onValue : value) : 0 })) {
 			if let symbol {
 				Label(label, systemImage: symbol)
@@ -252,6 +256,7 @@ private struct FloatRow: View {
 	var formatter: NumberFormatter?
 
 	var body: some View {
+		let _ = PhonePerf.body("FloatRow")
 		HStack {
 			if let symbol {
 				Label(label, systemImage: symbol)
@@ -282,6 +287,7 @@ private struct StringRow<M: ConfigSchemaMessage>: View {
 	@Binding var text: String
 
 	var body: some View {
+		let _ = PhonePerf.body("StringRow")
 		// Label beside the field, as the old screens laid it out; the placeholder alone
 		// disappears as soon as there is a value.
 		HStack {
@@ -355,6 +361,7 @@ private struct EnumRow<M: ConfigSchemaMessage>: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("EnumRow")
 		Picker(label, selection: $selection) {
 			ForEach(options, id: \.self) { raw in
 				Text(title(raw)).tag(raw)
@@ -414,6 +421,7 @@ private struct FlagRows<M: ConfigSchemaMessage>: View {
 	@Binding var value: Int
 
 	var body: some View {
+		let _ = PhonePerf.body("FlagRows")
 		if let description {
 			Text(description)
 				.foregroundColor(.gray)
@@ -465,6 +473,7 @@ struct IPv4Row: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("IPv4Row")
 		HStack {
 			if let symbol {
 				Label(label, systemImage: symbol)

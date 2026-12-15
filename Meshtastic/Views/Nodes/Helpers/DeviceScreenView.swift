@@ -35,6 +35,7 @@ struct DeviceScreenView: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("DeviceScreenView")
 		Group {
 			if accessoryManager.isConnected {
 				ScrollView {

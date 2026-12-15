@@ -12,6 +12,7 @@ struct DeviceLinkDirectory: View {
 	@Environment(\.openURL) private var openURL
 
 	var body: some View {
+		let _ = PhonePerf.body("DeviceLinkDirectory")
 		List {
 			if !allLinks.isEmpty {
 				// The disclosure sits above the links it covers.

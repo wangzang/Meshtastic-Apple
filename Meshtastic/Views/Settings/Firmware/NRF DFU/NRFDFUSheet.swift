@@ -49,6 +49,7 @@ struct NRFDFUSheet: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("NRFDFUSheet")
 		FirmwareUpdateView(
 			stage: stage,
 			progress: dfuViewModel.progress,

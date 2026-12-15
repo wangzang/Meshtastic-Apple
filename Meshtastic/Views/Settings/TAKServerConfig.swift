@@ -40,6 +40,7 @@ struct TAKServerConfig: View {
 	private let certManager = TAKCertificateManager.shared
 
 	var body: some View {
+		let _ = PhonePerf.body("TAKServerConfig")
 		Form {
 			if !takServer.primaryChannelIssues.isEmpty {
 				primaryChannelWarningSection
@@ -565,6 +566,7 @@ struct TAKIdentitySection: View {
 	private var canEdit: Bool { accessoryManager.isConnected && node?.takConfig != nil }
 
 	var body: some View {
+		let _ = PhonePerf.body("TAKIdentitySection")
 		Section(header: Text("TAK Identity")) {
 			if let deviceRole, deviceRole != .tak && deviceRole != .takTracker {
 				Text("These settings only apply when the device role is TAK or TAK Tracker.")

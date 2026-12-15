@@ -35,6 +35,7 @@ struct LookoutNodeMarker: View {
 	static let size: CGFloat = 112
 
 	var body: some View {
+		let _ = PhonePerf.body("LookoutNodeMarker")
 		let lead = labels[0]
 		Button(action: onTap) {
 			NodeChip(shortName: lead.shortName, colorSeed: UInt32(truncatingIfNeeded: lead.id), size: 84)

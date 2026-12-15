@@ -49,6 +49,7 @@ struct RadioSetupBeaconsPage: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("RadioSetupBeaconsPage")
 		OnboardingPage(
 			title: String(localized: "Nearby Meshes", comment: "Radio setup beacons title"),
 			intro: AttributedString(localized: "Meshes near you can advertise themselves with a beacon. Listen for them to see what's around and join one.", comment: "Radio setup beacons intro"),
@@ -127,6 +128,7 @@ private struct BeaconRow: View {
 	@EnvironmentObject private var accessoryManager: AccessoryManager
 
 	var body: some View {
+		let _ = PhonePerf.body("BeaconRow")
 		VStack(alignment: .leading, spacing: 6) {
 			Text(beacon.displayName)
 				.font(.headline)

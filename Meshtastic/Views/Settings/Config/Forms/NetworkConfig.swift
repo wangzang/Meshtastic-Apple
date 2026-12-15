@@ -100,6 +100,7 @@ struct NetworkConfig: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("NetworkConfig")
 		MetadataConfigForm(
 			node: node, title: "Network", overlay: Self.overlay(),
 			canSave: Self.canSave,

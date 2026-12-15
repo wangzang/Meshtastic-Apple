@@ -49,6 +49,7 @@ struct RadioSetupRegionPage: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("RadioSetupRegionPage")
 		OnboardingPage(
 			title: title,
 			intro: intro,

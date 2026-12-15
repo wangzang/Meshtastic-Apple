@@ -17,6 +17,7 @@ struct AppIconButton: View {
 	@Environment(\.colorScheme) var colorScheme
 
     var body: some View {
+    	let _ = PhonePerf.body("AppIconButton")
 		Button {
 			UIApplication.shared.setAlternateIconName(iconName) { error in
 				if let error = error {

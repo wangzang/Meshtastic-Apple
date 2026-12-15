@@ -61,6 +61,7 @@ struct SpatialMapWindow: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("SpatialMapWindow")
 		SpatialMapView(model: model, scene: scene, traffic: traffic, preset: preset) { nodeNum in
 			openNode(nodeNum)
 		} onCoverage: { nodeNum, action in
@@ -448,6 +449,7 @@ struct SpatialMapOrnament: View {
 	@State private var confirmingTerrainDownload = false
 
 	var body: some View {
+		let _ = PhonePerf.body("SpatialMapOrnament")
 		HStack(spacing: 10) {
 			Menu {
 				// Offline is offered only where a downloaded basemap covers the map. The setting is
@@ -696,6 +698,7 @@ struct SpatialZoomSlider: View {
 	private var top: Double { log2(max(model.maximumZoom, 1)) }
 
 	var body: some View {
+		let _ = PhonePerf.body("SpatialZoomSlider")
 		let zoom = dragging.map { pow(2, $0) } ?? model.zoom
 		HStack(spacing: 8) {
 			Slider(
@@ -736,6 +739,7 @@ struct SpatialZoomSlider: View {
 /// The route colors in the ornament while a route is shown: solid orange out, dashed blue back.
 struct SpatialRouteLegend: View {
 	var body: some View {
+		let _ = PhonePerf.body("SpatialRouteLegend")
 		HStack(spacing: 4) {
 			Divider().frame(height: 14)
 			line(dashed: false, color: TraceRouteColors.forward)
@@ -764,6 +768,7 @@ struct SpatialCoverageLegendStrip: View {
 	static let maximumSwatches = 6
 
 	var body: some View {
+		let _ = PhonePerf.body("SpatialCoverageLegendStrip")
 		let shown = Array(entries.prefix(Self.maximumSwatches))
 		HStack(spacing: 4) {
 			Divider().frame(height: 14)

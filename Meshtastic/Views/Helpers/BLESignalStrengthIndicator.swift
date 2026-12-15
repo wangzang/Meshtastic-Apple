@@ -48,6 +48,7 @@ struct SignalStrengthIndicator: View {
 	var width: CGFloat = 8
 	var height: CGFloat = 40
     var body: some View {
+    	let _ = PhonePerf.body("SignalStrengthIndicator")
         Group {
             HStack {
                 ForEach(0..<3) { bar in

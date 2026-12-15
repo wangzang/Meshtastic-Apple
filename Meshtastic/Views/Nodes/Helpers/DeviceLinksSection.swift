@@ -34,6 +34,7 @@ struct DeviceLinksSection: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("DeviceLinksSection")
 		if !matchingLinks.isEmpty {
 			Section {
 				Button {

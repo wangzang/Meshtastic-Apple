@@ -32,6 +32,7 @@ struct TraceRouteChart: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("TraceRouteChart")
 		let scale = scale
 		Chart {
 			ForEach(points) { point in

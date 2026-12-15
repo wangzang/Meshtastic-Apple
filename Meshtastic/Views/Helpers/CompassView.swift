@@ -76,6 +76,7 @@ struct CompassView: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("CompassView")
 		SheetNavigationStack {
 			ZStack {
 				VStack(spacing: 0) {
@@ -219,6 +220,7 @@ struct CompassTickMark: View {
 	let radius: CGFloat
 
 	var body: some View {
+		let _ = PhonePerf.body("CompassTickMark")
 		let isCardinal = degree.truncatingRemainder(dividingBy: 90) == 0
 		let isMajor = degree.truncatingRemainder(dividingBy: 30) == 0
 		let isMinor = degree.truncatingRemainder(dividingBy: 10) == 0
@@ -243,6 +245,7 @@ struct CompassNorthIndicator: View {
 	let radius: CGFloat
 
 	var body: some View {
+		let _ = PhonePerf.body("CompassNorthIndicator")
 		Triangle()
 			.fill(Color.orange)
 			.frame(width: 12, height: 10)
@@ -285,6 +288,7 @@ struct CompassLabelView: View {
 	let heading: Double
 
 	var body: some View {
+		let _ = PhonePerf.body("CompassLabelView")
 		Text(label.text)
 			.font(.system(size: label.isCardinal ? 18 : 13,
 						  weight: label.isCardinal ? .bold : .medium))
@@ -302,6 +306,7 @@ struct WaypointMarkerView: View {
 	let color: Color
 
 	var body: some View {
+		let _ = PhonePerf.body("WaypointMarkerView")
 		ZStack {
 			// Outer glow
 			Image(systemName: "arrowtriangle.up.fill")

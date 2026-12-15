@@ -30,6 +30,7 @@ struct DiscoveryBeaconsView: View {
 
 
 	var body: some View {
+		let _ = PhonePerf.body("DiscoveryBeaconsView")
 		List {
 			if passiveBeacons.isEmpty {
 				ContentUnavailableView(

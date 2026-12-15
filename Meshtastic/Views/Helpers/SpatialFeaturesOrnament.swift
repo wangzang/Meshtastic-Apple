@@ -19,6 +19,7 @@ struct SpatialFeaturesOrnament: View {
 	@Environment(\.supportsMultipleWindows) private var supportsMultipleWindows
 
 	var body: some View {
+		let _ = PhonePerf.body("SpatialFeaturesOrnament")
 		// Nothing to open without more windows, so no empty glass either.
 		if supportsMultipleWindows {
 			VStack(spacing: 8) {

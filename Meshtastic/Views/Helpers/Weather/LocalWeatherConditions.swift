@@ -23,6 +23,7 @@ struct LocalWeatherConditions: View {
 	@Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
 	var body: some View {
+		let _ = PhonePerf.body("LocalWeatherConditions")
 		if location != nil {
 			VStack(alignment: .center) {
 				// Column count from the size class so this view sizes to its content. A root

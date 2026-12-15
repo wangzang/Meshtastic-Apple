@@ -35,6 +35,7 @@ struct RadioSetupNamePage: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("RadioSetupNamePage")
 		OnboardingPage(
 			title: String(localized: "Name Your Radio", comment: "Radio setup name title"),
 			intro: AttributedString(localized: "Other people see these in their node lists and on the map.", comment: "Radio setup name intro"),
@@ -105,6 +106,7 @@ private struct NameRow: View {
 	@Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
 	var body: some View {
+		let _ = PhonePerf.body("NameRow")
 		let stacked = labelAbove || dynamicTypeSize.isAccessibilitySize
 		let layout = stacked
 			? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))

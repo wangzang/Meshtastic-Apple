@@ -94,6 +94,7 @@ struct NodeList: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("NodeList")
 		Group {
 			if prefersStackOverOverlaySidebar {
 				NavigationStack(path: nodeDetailPath) {
@@ -444,6 +445,7 @@ private struct FilteredNodeList: View {
 
 	// The body of the view
 	var body: some View {
+		let _ = PhonePerf.body("FilteredNodeList")
 		List(displayedNodes, selection: $selectedNodeNum) { entry in
 			// `!isDeleted` matters as much as the context check: `context.delete()` marks
 			// isDeleted while modelContext stays non-nil until the save completes, and row
@@ -483,6 +485,7 @@ private struct FilteredNodeList: View {
 			}
 		}
 		.navigationTitle(String.localizedStringWithFormat("Nodes (%@)".localized, String(displayedNodes.count)))
+		.perfScroll("nodes", size: ["nodes": displayedNodes.count])
 		.task(id: router.selectedTab) {
 			// Recompute the displayed list on a gentle cadence instead of inside `body`.
 			// During live ingestion every packet writes to SwiftData; running displayNodes
@@ -507,12 +510,14 @@ private struct FilteredNodeList: View {
 	}
 
 	private func refreshDisplayedNodes() {
-		// Accessing any property on a ModelContext whose container was replaced can trap in SwiftData.
-		guard boundContainerGeneration == PersistenceController.shared.containerGeneration else { return }
-		guard router.selectedTab == .nodes else { return }
-		let allNodes = (try? context.fetch(makeNodeFetchDescriptor())) ?? []
-		replaceDisplayedNodesIfNeeded(with: displayNodes(from: allNodes, activeNodeNum: accessoryManager.activeDeviceNum))
-		router.updateNodeIndex(from: allNodes)
+		PhonePerf.work("nodes.refresh") {
+			// Accessing any property on a ModelContext whose container was replaced can trap in SwiftData.
+			guard boundContainerGeneration == PersistenceController.shared.containerGeneration else { return }
+			guard router.selectedTab == .nodes else { return }
+			let allNodes = (try? context.fetch(makeNodeFetchDescriptor())) ?? []
+			replaceDisplayedNodesIfNeeded(with: displayNodes(from: allNodes, activeNodeNum: accessoryManager.activeDeviceNum))
+			router.updateNodeIndex(from: allNodes)
+		}
 	}
 
 	/// Drops entries whose backing node has been deleted, without the full fetch/sort of a

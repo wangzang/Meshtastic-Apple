@@ -62,6 +62,7 @@ struct SaveChannelQRCode: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("SaveChannelQRCode")
 		SheetNavigationStack {
 			ScrollView {
 				VStack(alignment: .leading, spacing: 18) {

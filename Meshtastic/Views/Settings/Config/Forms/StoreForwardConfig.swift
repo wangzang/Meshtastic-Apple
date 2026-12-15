@@ -65,6 +65,7 @@ struct StoreForwardConfig: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("StoreForwardConfig")
 		MetadataConfigForm(
 			node: node, title: "Store & Forward", overlay: Self.overlay(),
 			request: accessoryManager.requestStoreAndForwardModuleConfig,

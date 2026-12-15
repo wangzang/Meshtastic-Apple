@@ -27,6 +27,7 @@ struct RouteRecorder: View {
 	@State var activity: Int = 1
 
 	var body: some View {
+		let _ = PhonePerf.body("RouteRecorder")
 		VStack {
 			ZStack {
 				Map(position: $position, scope: routerecorderscope) {

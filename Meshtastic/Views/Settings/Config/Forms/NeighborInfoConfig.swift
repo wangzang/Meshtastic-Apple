@@ -39,6 +39,7 @@ struct NeighborInfoConfig: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("NeighborInfoConfig")
 		MetadataConfigForm(
 			node: node, title: "Neighbor Info", overlay: Self.overlay(),
 			request: accessoryManager.requestNeighborInfoModuleConfig,

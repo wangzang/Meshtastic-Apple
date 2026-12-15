@@ -131,6 +131,7 @@ struct AppLogFilter: View {
 	@Binding var levelsExpanded: Bool
 
 	var body: some View {
+		let _ = PhonePerf.body("AppLogFilter")
 		SheetNavigationStack {
 			Form {
 				Section {

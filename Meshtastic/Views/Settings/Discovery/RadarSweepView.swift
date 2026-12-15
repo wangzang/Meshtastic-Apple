@@ -24,6 +24,7 @@ struct RadarSweepView: View {
 	private let pulseCycleDuration: Double = 5.0
 
 	var body: some View {
+		let _ = PhonePerf.body("RadarSweepView")
 		if isActive {
 			// Freeze the sweep on a single static frame when Reduce Motion is enabled.
 			TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: reduceMotion)) { timeline in

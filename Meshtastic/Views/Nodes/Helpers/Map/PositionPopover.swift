@@ -21,6 +21,7 @@ struct PositionPopover: View {
 	@State private var navigateToCompass = false
 
 	var body: some View {
+		let _ = PhonePerf.body("PositionPopover")
 		// Node Color from node.num
 		let nodeColor = UIColor(hex: UInt32(position.nodePosition?.num ?? 0))
 		NavigationStack {

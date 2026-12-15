@@ -209,6 +209,7 @@ struct ChannelList: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("ChannelList")
 		VStack {
 			// Display Contacts for the rest of the non admin channels
 			if let node, let myInfo = node.myInfo {
@@ -290,5 +291,6 @@ struct ChannelList: View {
 		}
 		.padding(.bottom, 5)
 		.navigationTitle("Channels")
+		.perfScroll("channels")
 	}
 }

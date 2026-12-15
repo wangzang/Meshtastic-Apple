@@ -70,6 +70,7 @@ struct PowerConfig: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("PowerConfig")
 		MetadataConfigForm(
 			node: node, title: "Power", overlay: Self.overlay(architecture: architecture),
 			request: accessoryManager.requestPowerConfig,
@@ -145,6 +146,7 @@ private struct ADCOverrideField: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("ADCOverrideField")
 		Toggle(isOn: overriding) {
 			Text(Self.label)
 		}

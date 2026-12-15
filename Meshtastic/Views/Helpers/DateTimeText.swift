@@ -18,6 +18,7 @@ struct DateTimeText: View {
 	let sixMonthsAgo = Calendar.current.date(byAdding: .month, value: -6, to: Date())
 
 	var body: some View {
+		let _ = PhonePerf.body("DateTimeText")
 		if dateTime != nil && dateTime! >= sixMonthsAgo! {
 			Text(" \(dateTime!.formatted(date: .numeric, time: .standard))")
 		} else {

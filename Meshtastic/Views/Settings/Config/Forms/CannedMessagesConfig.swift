@@ -104,6 +104,7 @@ struct CannedMessagesConfig: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("CannedMessagesConfig")
 		MetadataConfigForm(
 			node: node, title: "Canned Messages", overlay: Self.overlay(preset: preset),
 			externalChanges: messages != loadedMessages,

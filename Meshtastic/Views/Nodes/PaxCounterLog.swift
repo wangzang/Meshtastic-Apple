@@ -85,6 +85,7 @@ struct PaxCounterLog: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("PaxCounterLog")
 		VStack {
 			if totalReadings > 0 {
 				if chartData.count > 0 {

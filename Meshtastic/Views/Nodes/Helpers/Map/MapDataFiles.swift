@@ -16,6 +16,7 @@ struct MapDataFiles: View {
 	@State private var successMessage = ""
 
 	var body: some View {
+		let _ = PhonePerf.body("MapDataFiles")
 		Form {
 			Section(header: Text("Upload Map Overlays")) {
 				Text("Upload GeoJSON files to display custom map overlays. Files are stored locally and can be up to 10MB.")
@@ -171,6 +172,7 @@ struct MapDataFileRow: View {
 	let onDelete: () -> Void
 
 	var body: some View {
+		let _ = PhonePerf.body("MapDataFileRow")
 		HStack {
 			VStack {
 				HStack {

@@ -37,6 +37,7 @@ struct ConnectedDevice: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("ConnectedDevice")
 		// The bar doesn't always have room for everything: in landscape on the open iPhone Duo the
 		// item gets a narrow slot. Drop the name, then the activity lights, rather than overflow it.
 		ViewThatFits(in: .horizontal) {

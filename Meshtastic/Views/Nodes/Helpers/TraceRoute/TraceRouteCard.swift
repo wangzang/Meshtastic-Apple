@@ -28,6 +28,7 @@ struct TraceRouteCard: View {
 	var showsOrigin = false
 
 	var body: some View {
+		let _ = PhonePerf.body("TraceRouteCard")
 		HStack(alignment: .top, spacing: 12) {
 			Image(systemName: systemImage)
 				.symbolRenderingMode(.hierarchical)
@@ -123,6 +124,7 @@ struct TraceRouteChip: View {
 	let accessibilityLabel: String
 
 	var body: some View {
+		let _ = PhonePerf.body("TraceRouteChip")
 		HStack(spacing: 4) {
 			Image(systemName: systemImage)
 				.foregroundStyle(color)

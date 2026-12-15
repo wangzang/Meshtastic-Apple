@@ -19,6 +19,7 @@ struct DeviceRemoteControl: View {
 	private let deadBand: CGFloat = 8
 
 	var body: some View {
+		let _ = PhonePerf.body("DeviceRemoteControl")
 		VStack(spacing: 16) {
 			ZStack {
 				DirectionWedge(event: .up, label: "Up", systemImage: "chevron.up", angle: .degrees(-90), innerRadius: okRadius + deadBand, send: send)
@@ -57,6 +58,7 @@ private struct DirectionWedge: View {
 	@State private var repeatTask: Task<Void, Never>?
 
 	var body: some View {
+		let _ = PhonePerf.body("DirectionWedge")
 		GeometryReader { proxy in
 			let outerRadius = min(proxy.size.width, proxy.size.height) / 2
 			let iconRadius = (innerRadius + outerRadius) / 2
@@ -118,6 +120,7 @@ private struct OKButton: View {
 	let send: (DisplayInputEvent) -> Void
 
 	var body: some View {
+		let _ = PhonePerf.body("OKButton")
 		Circle()
 			.fill(Color.accentColor)
 			.overlay {

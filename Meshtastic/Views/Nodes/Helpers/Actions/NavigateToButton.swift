@@ -14,6 +14,7 @@ struct NavigateToButton: View {
 	var node: NodeInfoEntity
 
 	var body: some View {
+		let _ = PhonePerf.body("NavigateToButton")
 		Button {
 			guard let userNum = node.user?.num else {
 				Logger.services.error("NavigateToAction: Selected node does not exist")

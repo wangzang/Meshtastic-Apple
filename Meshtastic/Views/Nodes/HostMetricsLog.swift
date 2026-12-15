@@ -23,6 +23,7 @@ struct HostMetricsLog: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("HostMetricsLog")
 		List {
 			if readings.isEmpty {
 				ContentUnavailableView(
@@ -103,6 +104,7 @@ struct HostMetricsReading: View {
 	let metrics: TelemetryEntity
 
 	var body: some View {
+		let _ = PhonePerf.body("HostMetricsReading")
 		if let uptime = metrics.uptimeSeconds {
 			LabeledContent("Uptime") {
 				Text(Duration.seconds(Int64(uptime)).formatted(.units(allowed: [.days, .hours, .minutes], width: .abbreviated, maximumUnitCount: 2)))

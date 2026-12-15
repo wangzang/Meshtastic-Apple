@@ -25,6 +25,7 @@ struct AllTraceRoutesLog: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("AllTraceRoutesLog")
 		Group {
 			if traceRoutes.isEmpty {
 				ContentUnavailableView("No Trace Routes", systemImage: "point.3.connected.trianglepath.dotted")

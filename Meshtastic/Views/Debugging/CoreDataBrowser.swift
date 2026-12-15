@@ -41,6 +41,7 @@ struct CoreDataBrowser: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("CoreDataBrowser")
 		List {
 			Section(header: Text("Entities (\(sortedModels.count))")) {
 				ForEach(sortedModels, id: \.name) { model in
@@ -70,6 +71,7 @@ struct DynamicEntityListView: View {
 	@State private var objects: [any PersistentModel] = []
 
 	var body: some View {
+		let _ = PhonePerf.body("DynamicEntityListView")
 		List(objects.indices, id: \.self) { index in
 			let object = objects[index]
 			NavigationLink(destination: EntityDetailView(object: object).trackScreen(.dataBrowserEntity)) {
@@ -101,6 +103,7 @@ struct EntityDetailView: View {
 	let object: any PersistentModel
 
 	var body: some View {
+		let _ = PhonePerf.body("EntityDetailView")
 		let properties = readSchemaProperties(of: object)
 			.sorted { $0.label < $1.label }
 
@@ -128,6 +131,7 @@ struct PropertyRow: View {
 	let value: Any
 
 	var body: some View {
+		let _ = PhonePerf.body("PropertyRow")
 		VStack(alignment: .leading) {
 			Text(key)
 				.font(.caption)
@@ -205,6 +209,7 @@ struct RelationshipListView: View {
 	let objects: [any PersistentModel]
 
 	var body: some View {
+		let _ = PhonePerf.body("RelationshipListView")
 		List(objects.indices, id: \.self) { index in
 			let object = objects[index]
 			NavigationLink(destination: EntityDetailView(object: object).trackScreen(.dataBrowserEntity)) {

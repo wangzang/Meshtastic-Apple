@@ -43,6 +43,7 @@ struct TraceRouteLog: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("TraceRouteLog")
 		ScrollViewReader { proxy in
 			List {
 				if canTrace {
@@ -89,6 +90,7 @@ struct TraceRouteLog: View {
 			if Self.touchesTraceRoutes(notification) { refreshTraceRoutes() }
 		}
 		.navigationTitle("Trace Route Log")
+		.perfScroll("log.traceroute")
 		.navigationDestination(item: $openRouteID) { id in
 			if let route = traceRoutes.first(where: { $0.persistentModelID == id }) {
 				TraceRouteDetail(route: route)

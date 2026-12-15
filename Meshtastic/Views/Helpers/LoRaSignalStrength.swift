@@ -16,6 +16,7 @@ struct LoRaSignalStrengthMeter: View {
 	/// real link margin instead of SNR alone. See `getLoRaSignalStrength`.
 	var noiseFloor: Int32?
 	var body: some View {
+		let _ = PhonePerf.body("LoRaSignalStrengthMeter")
 
 		let signalStrength = getLoRaSignalStrength(snr: snr, rssi: rssi, preset: preset, noiseFloor: noiseFloor)
 		let gradient = Gradient(colors: [.red, .orange, .yellow, .green])

@@ -274,6 +274,7 @@ struct DeviceOnboarding: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("DeviceOnboarding")
 		NavigationStack(path: $navigationPath) {
 			// The welcome page is the stack's root rather than a pushed destination, so it
 			// needs the name here; the rest get it below.

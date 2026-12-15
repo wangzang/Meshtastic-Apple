@@ -22,6 +22,7 @@ struct UserList: View {
 	@Binding var userSelection: UserEntity?
 
 	var body: some View {
+		let _ = PhonePerf.body("UserList")
 		VStack {
 			FilteredUserList(withFilters: filters, node: $node, userSelection: $userSelection)
 			.hostedSheet(isPresented: $editingFilters) {
@@ -138,6 +139,7 @@ private struct FilteredUserList: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("FilteredUserList")
 		let localeDateFormat = DateFormatter.dateFormat(fromTemplate: "yyMMdd", options: 0, locale: Locale.current)
 		let dateFormatString = (localeDateFormat ?? "MM/dd/YY")
 		let activeDeviceNum = Int64(accessoryManager.activeDeviceNum ?? 0)
@@ -184,6 +186,7 @@ private struct FilteredUserList: View {
 			}
 		}
 		.navigationTitle(String.localizedStringWithFormat("Contacts (%@)".localized, String(visibleUsers.count)))
+		.perfScroll("contacts", size: ["contacts": visibleUsers.count])
 		.task(id: summaryRefreshID) {
 			await refreshDirectMessageSummaries(
 				for: summaryUserNums,
@@ -252,6 +255,7 @@ private struct DirectMessageUserRow: View {
 	private var hasUnreadMessages: Bool { unreadCount > 0 }
 
 	var body: some View {
+		let _ = PhonePerf.body("DirectMessageUserRow")
 		NavigationLink(value: user) {
 			ZStack {
 				Image(systemName: "circle.fill")

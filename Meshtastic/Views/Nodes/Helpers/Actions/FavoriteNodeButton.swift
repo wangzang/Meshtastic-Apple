@@ -11,6 +11,7 @@ struct FavoriteNodeButton: View {
 	@State var isShowingClientBaseConfirmation = false
 
 	var body: some View {
+		let _ = PhonePerf.body("FavoriteNodeButton")
 		let connectedRoleIsClientBase = accessoryManager.connectedDeviceRole == DeviceRoles.clientBase
 		Button {
 			// Special case for CLIENT_BASE: show confirmation when attempting to favorite a node

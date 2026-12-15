@@ -33,6 +33,7 @@ struct SpatialNodeDetailPanel: View {
 	let onClose: () -> Void
 
 	var body: some View {
+		let _ = PhonePerf.body("SpatialNodeDetailPanel")
 		// Laid out like the cinema's model card. Its colors are fixed rather than left to the glass:
 		// over the bright map the glass goes light gray and the text loses its contrast.
 		VStack(alignment: .leading, spacing: 10) {

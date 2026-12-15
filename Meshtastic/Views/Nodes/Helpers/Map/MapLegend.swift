@@ -20,6 +20,7 @@ struct MapLegendItem: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("MapLegendItem")
 		HStack(spacing: 12) {
 			symbol
 				.frame(width: 40, height: 40)
@@ -43,6 +44,7 @@ struct MapLegend: View {
 	let isMeshMap: Bool
 
 	var body: some View {
+		let _ = PhonePerf.body("MapLegend")
 		SheetNavigationStack {
 			List {
 				nodeSection

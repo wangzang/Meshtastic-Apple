@@ -18,6 +18,7 @@ struct OfflineMapThumbnail: View {
 	@Environment(\.colorScheme) private var colorScheme
 
 	var body: some View {
+		let _ = PhonePerf.body("OfflineMapThumbnail")
 		ZStack {
 			if let image {
 				Image(uiImage: image)

@@ -33,6 +33,7 @@ struct TeamStatusBoard: View {
 	private static let refreshInterval: Duration = .seconds(5)
 
 	var body: some View {
+		let _ = PhonePerf.body("TeamStatusBoard")
 		// A ZStack, not a Group: the modifiers below on an empty Group attach to nothing, so the
 		// task that reads the first roster would never start.
 		ZStack {
@@ -370,6 +371,7 @@ private struct TeamRow: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("TeamRow")
 		HStack(spacing: Self.spacing) {
 			HStack(spacing: 22) {
 				NodeChip(shortName: member.shortName, colorSeed: UInt32(truncatingIfNeeded: member.id), size: 78)

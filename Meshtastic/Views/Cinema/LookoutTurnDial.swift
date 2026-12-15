@@ -20,6 +20,7 @@ struct LookoutTurnDial: View {
 	private static let size: CGFloat = 200
 
 	var body: some View {
+		let _ = PhonePerf.body("LookoutTurnDial")
 		let shown = dragTurns ?? turns
 		let heading = SpatialLookout.heading(turns: shown)
 		VStack(spacing: 6) {

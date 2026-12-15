@@ -53,6 +53,7 @@ struct SerialConfig: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("SerialConfig")
 		MetadataConfigForm(
 			node: node, title: "Serial", overlay: Self.overlay(),
 			request: accessoryManager.requestSerialModuleConfig,

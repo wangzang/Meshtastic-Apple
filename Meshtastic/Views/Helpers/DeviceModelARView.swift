@@ -64,6 +64,7 @@ struct DeviceModelARView: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("DeviceModelARView")
 		ZStack {
 			switch mode {
 			case .room:

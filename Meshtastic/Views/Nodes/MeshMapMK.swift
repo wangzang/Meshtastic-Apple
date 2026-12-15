@@ -677,6 +677,7 @@ struct MeshMapMK: View {
 	/// passing and "unable to type-check this expression in reasonable time" on
 	/// identical code. Each piece now infers on its own and stays well clear.
 	var body: some View {
+		let _ = PhonePerf.body("MeshMapMK")
 		mapWithStateHooks
 			.onChange(of: regionRefreshKey) {
 				// Pan/zoom settled: re-filter to the new region now; the state key dedupes
@@ -2233,6 +2234,7 @@ private struct MeshMapMKNodePin: View, Equatable {
 	let dense: Bool
 
 	var body: some View {
+		let _ = PhonePerf.body("MeshMapMKNodePin")
 		if dense {
 			Circle()
 				.fill(Color(UIColor(hex: UInt32(nodeNum))).opacity(isOnline ? 0.9 : 0.6))
@@ -2278,6 +2280,7 @@ private struct TraceRouteHopBadge: View {
 	let isBack: Bool
 
 	var body: some View {
+		let _ = PhonePerf.body("TraceRouteHopBadge")
 		Text(verbatim: "\(number)")
 			.font(.system(size: 11, weight: .bold, design: .rounded))
 			.monospacedDigit()
@@ -2302,6 +2305,7 @@ private struct TraceRouteEndpointMarker: View {
 	let ring: Color
 
 	var body: some View {
+		let _ = PhonePerf.body("TraceRouteEndpointMarker")
 		TraceRouteShareNodeCircle(stop: stop, size: 28, ring: ring)
 			.shadow(color: .black.opacity(0.5), radius: 3, y: 1)
 			.accessibilityHidden(true)
@@ -2315,6 +2319,7 @@ private struct RouteEndpointMarker: View {
 	let color: Color
 
 	var body: some View {
+		let _ = PhonePerf.body("RouteEndpointMarker")
 		Circle()
 			.fill(color)
 			.overlay(Circle().stroke(.white, lineWidth: 3))

@@ -118,6 +118,7 @@ struct RegionSelectorView: View {
 	private let minRectSize: CGFloat = 64
 
 	var body: some View {
+		let _ = PhonePerf.body("RegionSelectorView")
 		GeometryReader { geo in
 			MapReader { proxy in
 				ZStack(alignment: .bottom) {

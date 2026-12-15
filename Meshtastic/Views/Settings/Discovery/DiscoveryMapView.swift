@@ -65,6 +65,7 @@ struct DiscoveryMapView: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("DiscoveryMapView")
 		ZStack {
 			Map(position: $mapPosition, scope: mapScope) {
 				// User position

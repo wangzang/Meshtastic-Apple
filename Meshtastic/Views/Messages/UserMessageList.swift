@@ -80,41 +80,43 @@ struct UserMessageList: View {
 
 	@MainActor
 	private func loadMessages(markReadAfterLoad: Bool = false) {
-		do {
-			let previousLastID = messages.last?.messageId
-			// Read before the fetch. New rows move the marker, so a later read would
-			// describe the layout this reload is about to change.
-			let followNewMessage = scrollTracker.isNearBottom
-			let fetchedMessages = try fetchMessages(limit: messageLimit + 1)
-			hasEarlierMessages = fetchedMessages.count > messageLimit
+		PhonePerf.work("dm.load") {
+			do {
+				let previousLastID = messages.last?.messageId
+				// Read before the fetch. New rows move the marker, so a later read would
+				// describe the layout this reload is about to change.
+				let followNewMessage = scrollTracker.isNearBottom
+				let fetchedMessages = try fetchMessages(limit: messageLimit + 1)
+				hasEarlierMessages = fetchedMessages.count > messageLimit
 
-			// The ForEach below keys on messageId. The store can transiently hold two
-			// rows with the same messageId (a sent message and its mesh echo, racing
-			// across contexts before the unique constraint merges them) — duplicate
-			// ForEach ids corrupt the List's collection-view diff and crash. Keep the
-			// first occurrence; the merge collapses the rows moments later.
-			let visibleMessages = MessageEntity.deduplicatedByMessageId(
-				Array(fetchedMessages.prefix(messageLimit).reversed())
-			)
-			let previousMessage = hasEarlierMessages ? fetchedMessages[messageLimit] : nil
+				// The ForEach below keys on messageId. The store can transiently hold two
+				// rows with the same messageId (a sent message and its mesh echo, racing
+				// across contexts before the unique constraint merges them) — duplicate
+				// ForEach ids corrupt the List's collection-view diff and crash. Keep the
+				// first occurrence; the merge collapses the rows moments later.
+				let visibleMessages = MessageEntity.deduplicatedByMessageId(
+					Array(fetchedMessages.prefix(messageLimit).reversed())
+				)
+				let previousMessage = hasEarlierMessages ? fetchedMessages[messageLimit] : nil
 
-			messages = visibleMessages
-			if MessageScrollTracker.shouldFollowReload(
-				nearBottomBeforeFetch: followNewMessage,
-				previousLastID: previousLastID,
-				newLastID: visibleMessages.last?.messageId
-			) {
-				bottomScrollRequest &+= 1
+				messages = visibleMessages
+				if MessageScrollTracker.shouldFollowReload(
+					nearBottomBeforeFetch: followNewMessage,
+					previousLastID: previousLastID,
+					newLastID: visibleMessages.last?.messageId
+				) {
+					bottomScrollRequest &+= 1
+				}
+				previousByID = buildPreviousByID(for: visibleMessages, previousMessage: previousMessage)
+				repliesByID = try fetchReplies(for: visibleMessages)
+				replaceTapbacks(try fetchTapbacks(for: visibleMessages))
+
+				if markReadAfterLoad {
+					markMessagesAsRead()
+				}
+			} catch {
+				Logger.data.error("Failed to fetch direct messages: \(error.localizedDescription, privacy: .public)")
 			}
-			previousByID = buildPreviousByID(for: visibleMessages, previousMessage: previousMessage)
-			repliesByID = try fetchReplies(for: visibleMessages)
-			replaceTapbacks(try fetchTapbacks(for: visibleMessages))
-
-			if markReadAfterLoad {
-				markMessagesAsRead()
-			}
-		} catch {
-			Logger.data.error("Failed to fetch direct messages: \(error.localizedDescription, privacy: .public)")
 		}
 	}
 
@@ -267,6 +269,7 @@ struct UserMessageList: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("UserMessageList")
 		VStack {
 			if !searchQuery.isEmpty { searchBar }
 			ScrollViewReader { scrollView in
@@ -328,6 +331,7 @@ struct UserMessageList: View {
 				.defaultScrollAnchor(.bottom)
 				.defaultScrollAnchorBottomSizeChanges()
 				.dismissesKeyboardOnScroll()
+				.perfScroll("dm", size: ["messages": messages.count])
 				.onAppear {
 					DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
 						if #available(iOS 18.0, macOS 15.0, *) {

@@ -64,6 +64,7 @@ struct PacketAuthenticitySection: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("PacketAuthenticitySection")
 		Section(header: Text("Packet Authenticity")) {
 			VStack(alignment: .leading) {
 				Picker("Protection Level", selection: $policy) {

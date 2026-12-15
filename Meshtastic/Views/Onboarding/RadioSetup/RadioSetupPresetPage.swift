@@ -39,6 +39,7 @@ struct RadioSetupPresetPage: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("RadioSetupPresetPage")
 		OnboardingPage(
 			title: String(localized: "Choose a Preset", comment: "Radio setup preset title"),
 			intro: AttributedString(localized: "Presets trade range for speed. Long Range reaches farther and Short Range sends faster. Everyone on a mesh must use the same one.", comment: "Radio setup preset intro"),

@@ -99,6 +99,7 @@ struct CinemaSpace: View {
 	@State private var radioCoordinate: CLLocationCoordinate2D?
 
 	var body: some View {
+		let _ = PhonePerf.body("CinemaSpace")
 		RealityView { content, attachments in
 			world.name = "Cinema"
 			content.add(world)
@@ -950,6 +951,7 @@ private struct LookoutTerrainLoadingAttachment: View {
 	let searching: String?
 
 	var body: some View {
+		let _ = PhonePerf.body("LookoutTerrainLoadingAttachment")
 		if let progress = lookout.terrainProgress {
 			SpatialTerrainLoadingCard(status: .building(progress), onRetry: {}, onClose: {})
 		} else if lookout.status == .searching {

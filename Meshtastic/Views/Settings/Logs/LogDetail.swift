@@ -24,6 +24,7 @@ struct LogDetail: View {
 		.secondFraction(.fractional(3))
 
 	var body: some View {
+		let _ = PhonePerf.body("LogDetail")
 
 		SheetNavigationStack {
 			VStack {

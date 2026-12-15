@@ -86,6 +86,7 @@ struct ShareContactQRDialog: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("ShareContactQRDialog")
 		VStack(spacing: 20) {
 			Text("Share Contact")
 				.font(.title2)

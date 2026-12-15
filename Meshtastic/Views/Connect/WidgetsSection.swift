@@ -17,6 +17,7 @@ struct WidgetsSection: View {
 	let openSheet: () -> Void
 
 	var body: some View {
+		let _ = PhonePerf.body("WidgetsSection")
 		Section {
 			Button {
 				openSheet()

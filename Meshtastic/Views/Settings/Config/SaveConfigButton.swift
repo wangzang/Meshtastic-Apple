@@ -21,6 +21,7 @@ struct SaveConfigButton: View {
 	}
 	
 	var body: some View {
+		let _ = PhonePerf.body("SaveConfigButton")
 		if accessoryManager.isConnected && hasChanges {
 			if #available(iOS 26.0, *) {
 				Button {

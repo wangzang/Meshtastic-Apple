@@ -48,6 +48,7 @@ struct AppLog: View {
 	}()
 
 	var body: some View {
+		let _ = PhonePerf.body("AppLog")
 		Group {
 		if isPacketStreamOn {
 			packetStreamView
@@ -346,6 +347,7 @@ struct AppLog: View {
 			}
 			.monospaced()
 			.dismissesKeyboardOnScroll()
+			.perfScroll("log.packets", size: ["entries": entries.count])
 			.overlay {
 				if entries.isEmpty {
 					ContentUnavailableView("Waiting for packets…", systemImage: "dot.radiowaves.left.and.right")

@@ -87,6 +87,7 @@ struct TelemetryConfig: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("TelemetryConfig")
 		let legacy = Self.isLegacy(isConnected: accessoryManager.isConnected) {
 			accessoryManager.checkIsVersionSupported(forVersion: $0)
 		}

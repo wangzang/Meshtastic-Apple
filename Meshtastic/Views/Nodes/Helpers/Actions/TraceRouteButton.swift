@@ -11,6 +11,7 @@ struct TraceRouteButton: View {
 	private var isPresentingTraceRouteSentAlert: Bool = false
 
     var body: some View {
+    	let _ = PhonePerf.body("TraceRouteButton")
 		RateLimitedButton(key: "traceroute", rateLimit: 30.0) {
 			Task {
 				do {

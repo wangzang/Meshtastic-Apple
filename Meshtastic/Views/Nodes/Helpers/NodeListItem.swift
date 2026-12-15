@@ -305,6 +305,7 @@ struct NodeListItem: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("NodeListItem")
 		// Render from the cached snapshot whenever we have one — this path never touches the live
 		// @Model, so a row retained past the node's deletion (nodes/positions are pruned constantly;
 		// bulk deletes leave zombies that `isDeleted` doesn't flag) can't fault. Only the first
@@ -520,6 +521,7 @@ struct NodeCardStatusRow: View {
 	var lineLimit: Int
 
 	var body: some View {
+		let _ = PhonePerf.body("NodeCardStatusRow")
 		HStack(alignment: .top) {
 			Image(systemName: NodeStatusStyle.glyph)
 				.font(iconFont)
@@ -544,6 +546,7 @@ struct NodeRowAirQuality: View {
 	var font: Font = .caption
 
 	var body: some View {
+		let _ = PhonePerf.body("NodeRowAirQuality")
 		HStack(spacing: 4) {
 			Circle()
 				.fill(Aqi.getAqi(for: aqi).color)
@@ -561,6 +564,7 @@ struct DefaultIcon: View {
 	let systemName: String
 
 	var body: some View {
+		let _ = PhonePerf.body("DefaultIcon")
 		Image(systemName: systemName)
 			.symbolRenderingMode(.hierarchical)
 			.font(.callout)
@@ -592,6 +596,7 @@ struct IconAndText: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("IconAndText")
 		HStack {
 			image
 				.font(.callout)

@@ -11,6 +11,7 @@ struct ExchangePositionsButton: View {
 	@State private var isPresentingPositionFailedAlert: Bool = false
 
 	var body: some View {
+		let _ = PhonePerf.body("ExchangePositionsButton")
 		let configuredHopLimit: Int32 = {
 			guard let config = connectedNode.loRaConfig, !config.isDeleted else { return 3 }
 			return config.hopLimit > 0 ? config.hopLimit : 3

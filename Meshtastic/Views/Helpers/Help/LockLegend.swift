@@ -10,6 +10,7 @@ import SwiftUI
 struct LockLegend: View {
 
 	var body: some View {
+		let _ = PhonePerf.body("LockLegend")
 		Section {
 			HelpItem(
 				symbol: AnyView(

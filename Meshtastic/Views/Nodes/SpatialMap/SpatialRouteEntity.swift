@@ -346,6 +346,7 @@ struct SpatialRouteHopBadge: View {
 	let isBack: Bool
 
 	var body: some View {
+		let _ = PhonePerf.body("SpatialRouteHopBadge")
 		Text(verbatim: "\(number)")
 			.font(.system(size: 13, weight: .bold, design: .rounded))
 			.monospacedDigit()
@@ -365,6 +366,7 @@ struct SpatialRouteSnrPill: View {
 	let color: Color
 
 	var body: some View {
+		let _ = PhonePerf.body("SpatialRouteSnrPill")
 		Text("\(snr.formatted(.number.precision(.fractionLength(1)))) dB")
 			.font(.system(size: 11, weight: .bold))
 			.monospacedDigit()

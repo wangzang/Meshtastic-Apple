@@ -10,6 +10,7 @@ import SwiftUI
 struct AckErrors: View {
 
 	var body: some View {
+		let _ = PhonePerf.body("AckErrors")
 		Section {
 			HelpItem(
 				symbol: AnyView(

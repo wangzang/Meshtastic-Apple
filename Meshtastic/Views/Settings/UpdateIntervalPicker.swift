@@ -30,6 +30,7 @@ struct UpdateIntervalPicker: View {
 	}
 	
 	var body: some View {
+		let _ = PhonePerf.body("UpdateIntervalPicker")
 		VStack(alignment: .leading, spacing: 4) {
 			Picker(pickerLabel, selection: $selectedInterval) {
 				ForEach(fixedOptions, id: \.self) { interval in

@@ -17,6 +17,7 @@ struct DiscoveryHistoryView: View {
 	private var sessions: [DiscoverySessionEntity]
 
 	var body: some View {
+		let _ = PhonePerf.body("DiscoveryHistoryView")
 		List {
 			Section {
 				NavigationLink {

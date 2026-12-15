@@ -27,6 +27,7 @@ struct PositionLog: View {
 	@State private var totalPositionCount = 0
 
 	var body: some View {
+		let _ = PhonePerf.body("PositionLog")
 		VStack {
 			if totalPositionCount > 0 {
 				if showsWideTable {
@@ -180,6 +181,7 @@ struct PositionLog: View {
 			}
 		}
 		.navigationTitle("Position Log \(totalPositionCount) Points")
+		.perfScroll("log.position")
 		.onAppear {
 			refreshPositions()
 		}

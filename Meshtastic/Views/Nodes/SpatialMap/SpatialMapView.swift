@@ -50,6 +50,7 @@ struct SpatialMapView: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("SpatialMapView")
 		GeometryReader3D { proxy in
 			RealityView { content, _ in
 				scene.fit(volume: content.convert(proxy.frame(in: .local), from: .local, to: .scene))
@@ -305,6 +306,7 @@ struct SpatialNodeLabel: View {
 
 	/// The label is a button too, since it is a bigger thing to look at than the pin.
 	var body: some View {
+		let _ = PhonePerf.body("SpatialNodeLabel")
 		Button(action: onSelect) {
 			Text(node.shortName)
 				.font(.caption2.bold())

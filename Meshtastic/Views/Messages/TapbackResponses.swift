@@ -46,6 +46,7 @@ struct TapbackResponses: View {
 
 	@ViewBuilder
 	var body: some View {
+		let _ = PhonePerf.body("TapbackResponses")
 		if !tapbacks.isEmpty {
 			VStack(alignment: .trailing) {
 				ReactionPillFrame(contentWidth: contentWidth, height: pillHeight) {

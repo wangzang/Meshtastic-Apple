@@ -12,6 +12,7 @@ struct ExchangeUserInfoButton: View {
 	@State private var isPresentingUserInfoFailedAlert: Bool = false
 
 	var body: some View {
+		let _ = PhonePerf.body("ExchangeUserInfoButton")
 		Button {
 			Task {
 				if let fromUser = connectedNode.user, let toUser = node.user {

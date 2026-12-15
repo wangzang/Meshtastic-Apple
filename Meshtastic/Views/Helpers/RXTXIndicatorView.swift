@@ -18,6 +18,7 @@ struct RXTXIndicatorWidget: View {
 
 	let fontSize: CGFloat = 7.0
 	var body: some View {
+		let _ = PhonePerf.body("RXTXIndicatorWidget")
 		Button( action: {
 			if !isPopoverOpen && accessoryManager.isConnected {
 				Task {
@@ -113,6 +114,7 @@ struct LEDIndicator: View {
 	@State private var brightness: Double = 0.0
 
 	var body: some View {
+		let _ = PhonePerf.body("LEDIndicator")
 		Circle()
 			.foregroundColor(color.opacity(brightness))
 			.overlay(

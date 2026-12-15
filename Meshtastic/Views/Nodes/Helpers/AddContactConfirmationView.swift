@@ -75,6 +75,7 @@ struct AddContactConfirmationView: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("AddContactConfirmationView")
 		// The sheet opens at the medium detent, which is shorter than this content once a
 		// warning block is showing. Without the scroll view the buttons below the warning are
 		// cut off, leaving no way to act on what the sheet is asking. `basedOnSize` keeps the

@@ -15,6 +15,7 @@ struct GPSStatus: View {
 
 	@ObservedObject var locationsHandler: LocationsHandler = LocationsHandler.shared
 	var body: some View {
+		let _ = PhonePerf.body("GPSStatus")
 
 		if let newLocation = locationsHandler.locationsArray.last {
 		let horizontalAccuracy = Measurement(value: newLocation.horizontalAccuracy, unit: UnitLength.meters)

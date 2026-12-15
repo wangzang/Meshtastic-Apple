@@ -161,6 +161,7 @@ struct MeshBeaconConfig: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("MeshBeaconConfig")
 		Group {
 			if supports2_8 {
 				editorForm

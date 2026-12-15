@@ -66,6 +66,7 @@ struct NodeMapSwiftUI: View {
 	@State private var mapRegion = MKCoordinateRegion.init()
 
 	var body: some View {
+		let _ = PhonePerf.body("NodeMapSwiftUI")
 		// isDeleted too: a deleted-but-unsaved node keeps its modelContext until the save
 		// completes, and reading its persisted properties in that window traps.
 		if node.modelContext != nil && !node.isDeleted {

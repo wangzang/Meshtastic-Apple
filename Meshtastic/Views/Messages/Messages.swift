@@ -63,6 +63,7 @@ struct Messages: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("Messages")
 		NavigationSplitView(columnVisibility: $columnVisibility) {
 			List(selection: sidebarSelection) {
 				NavigationLink(value: MessagesNavigationState.channels()) {
@@ -118,6 +119,7 @@ struct Messages: View {
 			}
 			.listStyle(.plain)
 			.navigationTitle("Messages")
+			.perfScroll("messages")
 			.navigationBarTitleDisplayMode(.large)
 			.toolbar {
 				ToolbarItem(placement: .topBarLeading) {

@@ -13,6 +13,7 @@ struct MapControlBar<Content: View>: View {
 	@ViewBuilder let content: () -> Content
 
 	var body: some View {
+		let _ = PhonePerf.body("MapControlBar")
 		VStack(spacing: 0) {
 			content()
 		}

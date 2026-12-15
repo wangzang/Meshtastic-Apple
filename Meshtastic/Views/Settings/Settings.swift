@@ -610,6 +610,16 @@ struct Settings: View {
 
 	var developersSection: some View {
 		Section(header: Text("Developers")) {
+			// Mesh Perf (perf branch only): BoatPuck's scroll smoothness meter.
+			NavigationLink {
+				PhonePerfView()
+			} label: {
+				Label {
+					Text("Smoothness reports")
+				} icon: {
+					Image(systemName: "gauge.with.dots.needle.33percent")
+				}
+			}
 			NavigationLink(value: SettingsNavigationState.backupManagement) {
 				Label {
 					Text("Backup Management")
@@ -695,6 +705,7 @@ struct Settings: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("Settings")
 		NavigationStack(
 			path: $router.settingsPath
 		) {
@@ -1027,6 +1038,7 @@ struct Settings: View {
 				}
 			}
 			.navigationTitle("Settings")
+			.perfScroll("settings")
 			.toolbar {
 				ToolbarItem(placement: .topBarLeading) {
 					MeshtasticLogo().onLongPressGesture(minimumDuration: 1.0) {

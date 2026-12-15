@@ -132,6 +132,7 @@ struct MQTTConfig: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("MQTTConfig")
 		let tlsRequired = accessoryManager.checkIsVersionSupported(forVersion: Self.tlsRequiredFirmware)
 		MetadataConfigForm(
 			node: node, title: "MQTT", overlay: Self.overlay(node: node),
@@ -171,6 +172,7 @@ private struct MQTTProxyRows: View {
 	private static let metadata = FieldMetadataRegistry.get("meshtastic.ModuleConfig.MQTTConfig", tag: 9)
 
 	var body: some View {
+		let _ = PhonePerf.body("MQTTProxyRows")
 		VStack(alignment: .leading, spacing: 4) {
 			Toggle(isOn: $config.proxyToClientEnabled) {
 				Label(Self.metadata?.label ?? "MQTT Client Proxy", systemImage: "iphone.radiowaves.left.and.right")
@@ -211,6 +213,7 @@ private struct MapReportConsent: View {
 	private static let metadata = FieldMetadataRegistry.get("meshtastic.ModuleConfig.MapReportSettings", tag: 3)
 
 	var body: some View {
+		let _ = PhonePerf.body("MapReportConsent")
 		Text("Consent to Share Unencrypted Node Data via MQTT")
 		Text("By enabling this feature, you acknowledge and expressly consent to the transmission of your device’s real-time geographic location over the MQTT protocol without encryption. This location data may be used for purposes such as live map reporting, device tracking, and related telemetry functions.")
 			.foregroundColor(.gray)
@@ -233,6 +236,7 @@ private struct MapReportPrecision: View {
 	private var description: String { PositionPrecision(rawValue: Int(precision))?.description ?? "" }
 
 	var body: some View {
+		let _ = PhonePerf.body("MapReportPrecision")
 		VStack(alignment: .leading) {
 			Label("Approximate Location", systemImage: "location.slash.circle.fill")
 			Text("To comply with privacy laws like CCPA and GDPR, we avoid sharing exact location data. Instead, we use anonymized or approximate (imprecise) location information to protect your privacy.")
@@ -285,6 +289,7 @@ private struct RootTopicField: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("RootTopicField")
 		HStack {
 			Label(Self.metadata?.label ?? "Root Topic", systemImage: "tree")
 			TextField(Self.metadata?.label ?? "Root Topic", text: $config.root)

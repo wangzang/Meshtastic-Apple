@@ -63,6 +63,7 @@ struct CoverageEstimateForm: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("CoverageEstimateForm")
 		SheetNavigationStack {
 			Form {
 				transmitterSection
@@ -407,6 +408,7 @@ struct CoverageEstimateForm: View {
 		}
 
 		var body: some View {
+			let _ = PhonePerf.body("DecimalField")
 			HStack {
 				Text(title)
 				Spacer()

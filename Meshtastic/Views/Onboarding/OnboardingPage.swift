@@ -66,6 +66,7 @@ struct OnboardingPage<Rows: View>: View {
 	@State private var viewportHeight: CGFloat = 0
 
 	var body: some View {
+		let _ = PhonePerf.body("OnboardingPage")
 		VStack(spacing: 0) {
 			ScrollView(.vertical) {
 				VStack(spacing: isCompact ? 14 : 20) {
@@ -177,6 +178,7 @@ struct OnboardingCompactReader<Content: View>: View {
 	@ViewBuilder let content: (Bool) -> Content
 
 	var body: some View {
+		let _ = PhonePerf.body("OnboardingCompactReader")
 		content(isCompact)
 	}
 }

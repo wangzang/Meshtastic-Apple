@@ -40,6 +40,7 @@ struct OnboardingControlRow<Control: View>: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("OnboardingControlRow")
 		// At accessibility sizes everything stacks, so nothing is squeezed beside the text.
 		if dynamicTypeSize.isAccessibilitySize {
 			VStack(alignment: .leading, spacing: 8) {

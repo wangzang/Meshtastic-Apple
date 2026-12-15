@@ -31,6 +31,7 @@ struct MainScene: View {
 	private static var hasConfiguredTips = false
 
 	var body: some View {
+		let _ = PhonePerf.body("MainScene")
 		sceneContent
 			.background(SceneSessionReader(session: $sceneSession))
 			.environmentObject(router)

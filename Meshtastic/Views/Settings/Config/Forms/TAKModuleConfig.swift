@@ -45,6 +45,7 @@ struct TAKModuleConfig: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("TAKModuleConfig")
 		MetadataConfigForm(
 			node: node, title: "TAK", overlay: Self.overlay(),
 			request: accessoryManager.requestTAKModuleConfig,

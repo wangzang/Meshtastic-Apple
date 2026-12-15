@@ -24,6 +24,7 @@ struct FirmwareUpdateScreen<Content: View>: View {
 	private static var navigationBarHeight: CGFloat { 64 }
 
 	var body: some View {
+		let _ = PhonePerf.body("FirmwareUpdateScreen")
 		SheetNavigationStack {
 			ScrollView {
 				VStack(spacing: 20) {
@@ -74,6 +75,7 @@ struct FirmwareUpdateCard<Accessory: View>: View {
 	@ViewBuilder var accessory: Accessory
 
 	var body: some View {
+		let _ = PhonePerf.body("FirmwareUpdateCard")
 		VStack(spacing: 16) {
 			if let radio {
 				FirmwareHeroImage(hardware: radio.hardware, pioEnv: radio.pioEnv)
@@ -125,6 +127,7 @@ struct FirmwareUpdateStep<Content: View>: View {
 	@ViewBuilder let content: Content
 
 	var body: some View {
+		let _ = PhonePerf.body("FirmwareUpdateStep")
 		HStack(alignment: .top, spacing: 12) {
 			Text(number, format: .number)
 				.font(.subheadline.bold())
@@ -161,6 +164,7 @@ struct FirmwareUpdateLearnMore: View {
 	@State private var isExpanded = false
 
 	var body: some View {
+		let _ = PhonePerf.body("FirmwareUpdateLearnMore")
 		DisclosureGroup(isExpanded: $isExpanded) {
 			VStack(alignment: .leading, spacing: 10) {
 				ForEach(notes) { note in
@@ -192,6 +196,7 @@ struct FirmwareUSBUpdateModeStep: View {
 	@State private var restartTask: Task<Void, Never>?
 
 	var body: some View {
+		let _ = PhonePerf.body("FirmwareUSBUpdateModeStep")
 		FirmwareUpdateStep(
 			number: 1,
 			title: String(localized: "Put the radio in update mode", comment: "Firmware USB screen step title")

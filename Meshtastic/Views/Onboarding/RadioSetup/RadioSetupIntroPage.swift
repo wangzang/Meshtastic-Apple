@@ -25,6 +25,7 @@ struct RadioSetupIntroPage: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("RadioSetupIntroPage")
 		OnboardingPage(
 			title: title,
 			intro: intro,

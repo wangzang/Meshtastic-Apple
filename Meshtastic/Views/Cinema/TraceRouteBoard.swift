@@ -35,6 +35,7 @@ struct TraceRouteBoard: View {
 	private static let mapRetryInterval: TimeInterval = 5 * 60
 
 	var body: some View {
+		let _ = PhonePerf.body("TraceRouteBoard")
 		ZStack {
 			if let card {
 				Button {

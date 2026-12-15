@@ -11,6 +11,7 @@ import SwiftUI
 struct VOCScale: View {
 
 	var body: some View {
+		let _ = PhonePerf.body("VOCScale")
 		VStack(alignment: .leading) {
 			Text("VOC Index")
 				.font(.title3)
@@ -53,6 +54,7 @@ struct VocIndexReading: View {
 	private var wholeIndex: Int { Int(min(max(VocLevel.roundedIndex(index), 0), 65535)) }
 
 	var body: some View {
+		let _ = PhonePerf.body("VocIndexReading")
 		Group {
 			switch style {
 			case .tile:

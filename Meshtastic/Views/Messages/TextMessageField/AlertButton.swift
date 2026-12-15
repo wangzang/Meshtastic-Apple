@@ -5,6 +5,7 @@ struct AlertButton: View {
 	var compact: Bool = false
 
 	var body: some View {
+		let _ = PhonePerf.body("AlertButton")
 		Button(action: action) {
 			if !compact {
 				Text("Alert")

@@ -39,6 +39,7 @@ struct ESP32WifiOTASheet: View {
 	}
 	
 	var body: some View {
+		let _ = PhonePerf.body("ESP32WifiOTASheet")
 		FirmwareOTAUpdateSheet(
 			progress: ota.progress,
 			statusState: ota.otaState,

@@ -35,6 +35,7 @@ struct ShowcaseSpace: View {
 	private var preset: ModemPresets { ModemPresets(rawValue: UserDefaults.modemPreset) ?? .longFast }
 
 	var body: some View {
+		let _ = PhonePerf.body("ShowcaseSpace")
 		RealityView { content, attachments in
 			let room = await ShowcaseRoom.load()
 			scene.install(room: room)

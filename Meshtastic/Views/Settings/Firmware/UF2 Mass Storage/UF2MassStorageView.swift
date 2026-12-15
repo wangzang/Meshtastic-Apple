@@ -19,6 +19,7 @@ struct UF2MassStorageView: View {
 
 	let fileURL: URL
 	var body: some View {
+		let _ = PhonePerf.body("UF2MassStorageView")
 		FirmwareUpdateScreen(
 			title: Text("Firmware Update", comment: "Title of the firmware update screen"),
 			onClose: { dismiss() }

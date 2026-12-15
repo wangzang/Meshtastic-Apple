@@ -50,6 +50,7 @@ struct EventFirmwareInfoView: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("EventFirmwareInfoView")
 		NavigationStack {
 			VStack(spacing: 0) {
 				header
@@ -288,6 +289,7 @@ struct EventFirmwareIcon: View {
 	@State private var hostedImage: UIImage?
 
 	var body: some View {
+		let _ = PhonePerf.body("EventFirmwareIcon")
 		Group {
 			if let hostedImage {
 				Image(uiImage: hostedImage)

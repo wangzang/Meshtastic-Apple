@@ -16,6 +16,7 @@ struct PowerMetrics: View {
 	var labels: [String] = []
 
 	var body: some View {
+		let _ = PhonePerf.body("PowerMetrics")
 		LazyVGrid(columns: gridItemLayout) {
 			ForEach(0..<TelemetryEntity.powerChannelCount, id: \.self) { index in
 				PowerChannelCompactWidget(
@@ -37,6 +38,7 @@ struct PowerChannelCompactWidget: View {
 	let current: Float?
 
 	var body: some View {
+		let _ = PhonePerf.body("PowerChannelCompactWidget")
 		if voltage != nil || current != nil {
 			VStack(alignment: .leading, spacing: 2) {
 				Text(name).textCase(.uppercase)

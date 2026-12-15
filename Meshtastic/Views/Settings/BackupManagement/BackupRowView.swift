@@ -24,6 +24,7 @@ struct BackupRowView: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("BackupRowView")
 		HStack {
 			Image(systemName: "cylinder.split.1x2")
 				.symbolRenderingMode(.hierarchical)

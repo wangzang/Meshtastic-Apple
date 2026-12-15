@@ -30,6 +30,7 @@ struct Firmware: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("Firmware")
 		Group {
 			if let resolvedNode = cachedNode,
 			   let resolvedHardware = cachedHardware,
@@ -217,6 +218,7 @@ private struct FirmwareContentView: View {
 	}
 	
 	var body: some View {
+		let _ = PhonePerf.body("FirmwareContentView")
 		List {
 			// SECTION 1: THE RADIO — the same card the update screen shows.
 			Section {
@@ -852,6 +854,7 @@ struct FirmwareHeroImage: View {
 	private static let backdropInset: CGFloat = 12
 
 	var body: some View {
+		let _ = PhonePerf.body("FirmwareHeroImage")
 		Group {
 			if let svg = svg {
 				SVGView(svg: svg)
@@ -919,6 +922,7 @@ struct FirmwareTagView: View {
 		self.color = color
 	}
 	var body: some View {
+		let _ = PhonePerf.body("FirmwareTagView")
 		Text(text)
 			.foregroundStyle(color)
 			.padding(.horizontal, 2.0)
@@ -942,6 +946,7 @@ private struct FirmwareRow: View {
 	private let minimumESP32OTAVersion = "2.7.18"
 
 	var body: some View {
+		let _ = PhonePerf.body("FirmwareRow")
 		HStack(alignment: .center) {
 			VStack(alignment: .leading, spacing: 4) {
 				HStack(spacing: 4) {
@@ -1037,6 +1042,7 @@ struct FirmwareReleaseNotesView: View {
 	let versionId: String
 
 	var body: some View {
+		let _ = PhonePerf.body("FirmwareReleaseNotesView")
 		FirmwareReleaseNotesWebView(html: renderedHTML)
 			.navigationTitle(versionId)
 			.navigationBarTitleDisplayMode(.inline)

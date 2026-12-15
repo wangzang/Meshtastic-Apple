@@ -24,6 +24,7 @@ struct TraceRouteDetail: View {
 	private var preset: ModemPresets { ModemPresets(rawValue: UserDefaults.modemPreset) ?? .longFast }
 
 	var body: some View {
+		let _ = PhonePerf.body("TraceRouteDetail")
 		TraceRouteStateTimeline(route: route) { now in
 			let state = route.state(now: now)
 			List {
@@ -247,6 +248,7 @@ struct TraceRouteActionLabel: View {
 	var isBusy = false
 
 	var body: some View {
+		let _ = PhonePerf.body("TraceRouteActionLabel")
 		VStack(spacing: 6) {
 			if isBusy {
 				ProgressView()

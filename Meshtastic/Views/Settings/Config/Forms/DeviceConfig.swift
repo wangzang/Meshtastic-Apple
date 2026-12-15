@@ -71,6 +71,7 @@ struct DeviceConfig: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("DeviceConfig")
 		if isResetting {
 			VStack {
 				ProgressView()
@@ -112,6 +113,7 @@ private struct DeviceRolePicker: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("DeviceRolePicker")
 		VStack(alignment: .leading) {
 			Picker(label, selection: $role) {
 				ForEach(options, id: \.self) { r in
@@ -171,6 +173,7 @@ private struct DeviceResetSection: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("DeviceResetSection")
 		if isConnectedNode {
 			Section {
 				Button("Reset NodeDB", role: .destructive) { confirmNodeDB = true }

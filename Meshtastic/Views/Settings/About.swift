@@ -11,6 +11,7 @@ import SwiftDraw
 struct AboutMeshtastic: View {
 
 	var body: some View {
+		let _ = PhonePerf.body("AboutMeshtastic")
 
 		VStack {
 			List {
@@ -83,6 +84,7 @@ private struct RotatingHardwareImage: View {
 	private let timer = Timer.publish(every: 3, on: .main, in: .common).autoconnect()
 
 	var body: some View {
+		let _ = PhonePerf.body("RotatingHardwareImage")
 		ZStack {
 			if !svgs.isEmpty {
 				SVGView(svg: svgs[index % svgs.count])

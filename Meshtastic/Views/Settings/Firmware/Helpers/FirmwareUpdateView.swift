@@ -153,6 +153,7 @@ struct FirmwareUpdateView: View {
 	@State private var detailLog: [DetailLine] = []
 
 	var body: some View {
+		let _ = PhonePerf.body("FirmwareUpdateView")
 		FirmwareUpdateScreen(
 			title: Text("Firmware Update", comment: "Title of the firmware update screen"),
 			onClose: {
@@ -521,6 +522,7 @@ struct FirmwareUpdateProgressBar: View {
 	@State private var sweep = false
 
 	var body: some View {
+		let _ = PhonePerf.body("FirmwareUpdateProgressBar")
 		GeometryReader { geometry in
 			ZStack(alignment: .leading) {
 				RoundedRectangle(cornerRadius: 4, style: .continuous)

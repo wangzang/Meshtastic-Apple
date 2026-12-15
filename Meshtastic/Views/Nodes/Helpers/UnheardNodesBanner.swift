@@ -75,6 +75,7 @@ struct UnheardNodesBanner: View {
 	private var connectedNodeNum: Int64? { accessoryManager.activeDeviceNum }
 
 	var body: some View {
+		let _ = PhonePerf.body("UnheardNodesBanner")
 		Group {
 			if let connectedNodeNum, !unheardNodes.isEmpty, shouldOffer(connectedNodeNum: connectedNodeNum) {
 				content(connectedNodeNum: connectedNodeNum)

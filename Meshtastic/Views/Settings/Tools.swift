@@ -39,6 +39,7 @@ struct Tools: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("Tools")
 		VStack {
 			List {
 				#if !targetEnvironment(macCatalyst) && !os(visionOS)

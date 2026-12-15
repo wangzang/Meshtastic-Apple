@@ -10,6 +10,7 @@ import SwiftUI
 struct IAQScale: View {
 
 	var body: some View {
+		let _ = PhonePerf.body("IAQScale")
 		VStack(alignment: .leading) {
 			Text("Indoor Air Quality (IAQ)")
 				.font(.title3)

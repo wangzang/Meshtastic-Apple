@@ -65,6 +65,7 @@ struct DisplayConfig: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("DisplayConfig")
 		MetadataConfigForm(
 			node: node, title: "Display", overlay: Self.overlay(),
 			request: accessoryManager.requestDisplayConfig,

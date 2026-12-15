@@ -6,6 +6,7 @@ struct FirmwareUpdateGameButton: View {
 	let status: FirmwareUpdateGameStatus
 
 	var body: some View {
+		let _ = PhonePerf.body("FirmwareUpdateGameButton")
 		Button {
 			isPresented = true
 		} label: {
@@ -26,6 +27,7 @@ struct FirmwareUpdateGameScreen: View {
 	@State private var crouchGestureActive = false
 
 	var body: some View {
+		let _ = PhonePerf.body("FirmwareUpdateGameScreen")
 		VStack(spacing: 0) {
 			FirmwareUpdateStatusBand(status: status, onClose: onClose)
 
@@ -110,6 +112,7 @@ private struct FirmwareUpdateStatusBand: View {
 	let onClose: () -> Void
 
 	var body: some View {
+		let _ = PhonePerf.body("FirmwareUpdateStatusBand")
 		HStack(alignment: .top, spacing: 12) {
 			Button(action: onClose) {
 				Image(systemName: "chevron.backward")
@@ -155,6 +158,7 @@ private struct FirmwareUpdateFinishedOverlay: View {
 	let onClose: () -> Void
 
 	var body: some View {
+		let _ = PhonePerf.body("FirmwareUpdateFinishedOverlay")
 		VStack(spacing: 14) {
 			Image(systemName: status.phase == .complete ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
 				.font(.system(size: 44))
@@ -211,6 +215,7 @@ struct FirmwareUpdateGameDemoHost: View {
 	@State private var showGame = false
 
 	var body: some View {
+		let _ = PhonePerf.body("FirmwareUpdateGameDemoHost")
 		NavigationStack {
 			VStack(spacing: 18) {
 				VStack(spacing: 4) {
@@ -266,6 +271,7 @@ struct FirmwareUpdateGameDemoHost: View {
 	}
 	#else
 	var body: some View {
+		let _ = PhonePerf.body("FirmwareUpdateGameDemoHost")
 		EmptyView()
 	}
 	#endif

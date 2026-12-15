@@ -140,6 +140,7 @@ struct NodeDetail: View {
 	@State private var displayNameRefresh = 0
 
 	var body: some View {
+		let _ = PhonePerf.body("NodeDetail")
 		if node.modelContext != nil, !node.isDeleted {
 			ScrollViewReader { scrollView in
 				Color.clear
@@ -227,6 +228,7 @@ struct NodeDetail: View {
 			administrationSection
 		}
 		.listStyle(.insetGrouped)
+		.perfScroll("node")
 		// The 3D model opens full screen from here rather than from its row: a sheet on a list row is
 		// rebuilt whenever the list rebuilds the row, which it does every few seconds.
 		.environment(\.presentDeviceModelFullScreen) { request in

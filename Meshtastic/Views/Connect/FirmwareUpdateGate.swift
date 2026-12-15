@@ -19,6 +19,7 @@ struct FirmwareUpdateGate: View {
 	@State private var node: NodeInfoEntity?
 
 	var body: some View {
+		let _ = PhonePerf.body("FirmwareUpdateGate")
 		NavigationStack {
 			Firmware(node: node)
 				.safeAreaInset(edge: .top) { header }

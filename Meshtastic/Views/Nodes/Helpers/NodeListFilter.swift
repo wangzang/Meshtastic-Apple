@@ -17,6 +17,7 @@ struct NodeListFilter: View {
 	@ObservedObject var filters: NodeFilterParameters
 
 	var body: some View {
+		let _ = PhonePerf.body("NodeListFilter")
 		SheetNavigationStack {
 			Form {
 				Section {

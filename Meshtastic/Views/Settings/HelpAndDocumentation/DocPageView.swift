@@ -115,6 +115,7 @@ struct DocPageView: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("DocPageView")
 		ZStack {
 			if let renderedFileURL {
 				// Best path: pre-rendered file on disk, loaded with loadFileURL — CSS works perfectly

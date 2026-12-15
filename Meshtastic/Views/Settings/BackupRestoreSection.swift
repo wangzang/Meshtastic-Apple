@@ -54,6 +54,7 @@ struct BackupRestoreSection: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("BackupRestoreSection")
 		Section(header: Text("Backup & Restore")) {
 			if isManaged {
 				Label("This radio is managed and can only be changed by a remote admin.", systemImage: "lock.shield")

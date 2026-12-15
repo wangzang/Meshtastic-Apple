@@ -11,6 +11,7 @@ struct CurrentConditionsCompact: View {
 	var condition: WeatherConditions
 
 	var body: some View {
+		let _ = PhonePerf.body("CurrentConditionsCompact")
 		Label("\(String(temp.formattedTemperature()))", systemImage: condition.symbolName)
 			.font(.caption)
 			.foregroundColor(.gray)

@@ -38,6 +38,7 @@ struct OnboardingFeatureRow: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("OnboardingFeatureRow")
 		// At accessibility sizes the symbol column would leave too little width for the
 		// text, so the row stacks instead.
 		let layout = dynamicTypeSize.isAccessibilitySize

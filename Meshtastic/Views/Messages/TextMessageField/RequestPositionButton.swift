@@ -5,6 +5,7 @@ struct RequestPositionButton: View {
 	var compact: Bool = false
 
 	var body: some View {
+		let _ = PhonePerf.body("RequestPositionButton")
 		Button(action: action) {
 			Image(systemName: "mappin.and.ellipse")
 				.accessibilityLabel(String(localized: "Position Exchange Requested", comment: "VoiceOver label for the request position button"))

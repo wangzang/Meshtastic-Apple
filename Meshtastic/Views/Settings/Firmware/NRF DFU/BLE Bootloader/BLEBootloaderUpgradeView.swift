@@ -59,6 +59,7 @@ struct BLEBootloaderUpgradeView: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("BLEBootloaderUpgradeView")
 		FirmwareUpdateScreen(
 			title: Text("Bootloader Update", comment: "Title of the bootloader update screen"),
 			onClose: {

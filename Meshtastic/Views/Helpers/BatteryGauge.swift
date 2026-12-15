@@ -15,6 +15,7 @@ struct BatteryGauge: View {
 	private let maxValue = 100.00
 
 	var body: some View {
+		let _ = PhonePerf.body("BatteryGauge")
 
 		let mostRecent = node.latestDeviceMetrics
 		// For VoiceOver purposes, detect when device is plugged in (battery > 100%)
@@ -70,6 +71,7 @@ struct BatteryGauge: View {
 /// With proper VoiceOver support that matches the visual indication
 struct PluggedInIndicator: View {
 	var body: some View {
+		let _ = PhonePerf.body("PluggedInIndicator")
 		// This view is isolated from any battery measurement
 		// to ensure VoiceOver doesn't pick up any percentages
 		Image(systemName: "powerplug")

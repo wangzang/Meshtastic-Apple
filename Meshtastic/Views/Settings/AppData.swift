@@ -33,6 +33,7 @@ struct AppData: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("AppData")
 
 		VStack {
 

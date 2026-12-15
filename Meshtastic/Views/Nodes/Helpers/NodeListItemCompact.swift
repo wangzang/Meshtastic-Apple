@@ -176,6 +176,7 @@ struct NodeListItemCompact: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("NodeListItemCompact")
 		// Render from the cached value-type snapshot whenever we have one — that path never touches
 		// the live @Model, so a row retained past the node's deletion (bulk deletes leave zombies
 		// that `isDeleted` doesn't flag) can't fault. Only the first appearance reads the live node,
@@ -385,6 +386,7 @@ struct DefaultIconCompact: View {
 	var variableValue: Double?
 
 	var body: some View {
+		let _ = PhonePerf.body("DefaultIconCompact")
 		Image(systemName: systemName, variableValue: variableValue)
 			.symbolRenderingMode(.hierarchical)
 			.padding(.top, 2)

@@ -9,6 +9,7 @@ import SwiftUI
 
 struct DirectMessagesHelp: View {
 	var body: some View {
+		let _ = PhonePerf.body("DirectMessagesHelp")
 		SheetNavigationStack {
 			List {
 				Section {

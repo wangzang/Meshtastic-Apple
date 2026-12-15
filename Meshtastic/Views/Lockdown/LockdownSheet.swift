@@ -18,6 +18,7 @@ struct LockdownSheet: View {
 	@EnvironmentObject private var accessoryManager: AccessoryManager
 
 	var body: some View {
+		let _ = PhonePerf.body("LockdownSheet")
 		NavigationStack {
 			Group {
 				switch lockdown.state {
@@ -134,6 +135,7 @@ private struct PassphraseEntryContent: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("PassphraseEntryContent")
 		Form {
 			Section {
 				Text(hintKey)
@@ -250,6 +252,7 @@ private struct BackoffCountdownContent: View {
 	let deadline: Date
 
 	var body: some View {
+		let _ = PhonePerf.body("BackoffCountdownContent")
 		VStack(spacing: 16) {
 			Image(systemName: "lock.trianglebadge.exclamationmark")
 				.resizable()

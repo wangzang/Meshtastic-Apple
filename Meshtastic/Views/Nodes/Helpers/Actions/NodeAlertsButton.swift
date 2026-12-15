@@ -12,6 +12,7 @@ struct NodeAlertsButton: View {
 	var user: UserEntity
 
 	var body: some View {
+		let _ = PhonePerf.body("NodeAlertsButton")
 		Button {
 			user.mute = !user.mute
 			do {

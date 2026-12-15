@@ -135,6 +135,7 @@ struct Connect: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("Connect")
 		NavigationStack {
 			List {
 					Section {
@@ -547,6 +548,7 @@ struct Connect: View {
 				Text(accessoryManager.radioSwitchFailure ?? "")
 			}
 			.navigationTitle("Connect")
+			.perfScroll("connect")
 			.toolbar {
 				ToolbarItem(placement: .topBarLeading) {
 					MeshtasticLogo()
@@ -783,6 +785,7 @@ struct BluetoothPoweredOffRow: View {
 	@Environment(\.openURL) private var openURL
 
 	var body: some View {
+		let _ = PhonePerf.body("BluetoothPoweredOffRow")
 		Button {
 			if let url = URL(string: UIApplication.openSettingsURLString) {
 				openURL(url)
@@ -824,6 +827,7 @@ struct TransportIcon: View {
 	@EnvironmentObject var accessoryManager: AccessoryManager
 	
 	var body: some View {
+		let _ = PhonePerf.body("TransportIcon")
 		let transport = accessoryManager.transportForType(transportType)
 		return HStack(spacing: 3.0) {
 			if let icon = transport?.type.icon {
@@ -851,6 +855,7 @@ private struct FirmwareUpdateConnectNotice: View {
 	@State private var downloadFailed = false
 
 	var body: some View {
+		let _ = PhonePerf.body("FirmwareUpdateConnectNotice")
 		switch notice.installMethod {
 		case .appOTA:
 			updateRow
@@ -981,6 +986,7 @@ struct ManualConnectionMenu: View {
 	@State private var connectionString = ""
 
 	var body: some View {
+		let _ = PhonePerf.body("ManualConnectionMenu")
 		Menu {
 			ForEach(transports) { transport in
 				Button {
@@ -1026,6 +1032,7 @@ struct DeviceConnectRow: View {
 	@Binding var isSwitchingRadio: Bool
 	
 	var body: some View {
+		let _ = PhonePerf.body("DeviceConnectRow")
 		HStack {
 			if UserDefaults.preferredPeripheralId == device.id.uuidString {
 				Image(systemName: "star.fill")
@@ -1390,6 +1397,7 @@ struct NymeaDeviceConnectRow: View {
 	let onSelect: () -> Void
 
 	var body: some View {
+		let _ = PhonePerf.body("NymeaDeviceConnectRow")
 		HStack {
 			Image(systemName: "circle.fill")
 				.foregroundColor(.gray)

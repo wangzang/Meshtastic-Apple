@@ -20,6 +20,7 @@ struct DeviceImageBackdrop: View {
 	#endif
 
 	var body: some View {
+		let _ = PhonePerf.body("DeviceImageBackdrop")
 		#if os(visionOS)
 		let dark = true
 		#else

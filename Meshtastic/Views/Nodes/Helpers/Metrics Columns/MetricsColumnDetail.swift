@@ -23,6 +23,7 @@ struct MetricsColumnDetail: View {
 	@State private var selectedView: ViewOption = .chart
 	
 	var body: some View {
+		let _ = PhonePerf.body("MetricsColumnDetail")
 		SheetNavigationStack {
 			Form {
 				Section {

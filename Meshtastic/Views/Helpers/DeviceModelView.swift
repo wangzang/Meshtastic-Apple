@@ -69,6 +69,7 @@ struct DeviceModelView<Placeholder: View>: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("DeviceModelView")
 		// Bottom left: the supported-hardware rosette sits bottom right on the same image.
 		ZStack(alignment: .bottomLeading) {
 			ZStack {
@@ -336,6 +337,7 @@ struct DeviceModelFullScreen: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("DeviceModelFullScreen")
 		Group {
 			if presentationHost == .panel {
 				content
@@ -453,6 +455,7 @@ struct DeviceModelRealityView: View {
 	#endif
 
 	var body: some View {
+		let _ = PhonePerf.body("DeviceModelRealityView")
 		GeometryReader { proxy in
 			#if os(iOS) && !targetEnvironment(macCatalyst)
 			DeviceModelSceneView(stage: stage, autoRotate: autoRotate, screenSource: screenSource, size: proxy.size)

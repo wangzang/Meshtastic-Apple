@@ -43,6 +43,7 @@ struct PowerMetricsLog: View {
 	@State private var reportedChannels: [Int] = []
 
 	var body: some View {
+		let _ = PhonePerf.body("PowerMetricsLog")
 		VStack {
 			if totalReadings > 0 {
 				if chartData.count > 0 {

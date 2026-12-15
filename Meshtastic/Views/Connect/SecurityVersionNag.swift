@@ -14,6 +14,7 @@ struct SecurityVersionNag: View {
 	let version: String
 
 	var body: some View {
+		let _ = PhonePerf.body("SecurityVersionNag")
 		VStack(spacing: 0) {
 			ScrollView {
 				VStack(spacing: 20) {

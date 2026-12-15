@@ -13,6 +13,7 @@ struct RadioSetupDonePage: View {
 	let onDone: () -> Void
 
 	var body: some View {
+		let _ = PhonePerf.body("RadioSetupDonePage")
 		OnboardingPage(
 			title: String(localized: "You're All Set", comment: "Radio setup done title"),
 			footer: String(localized: "Change any of these in Settings.", comment: "Radio setup done footer"),

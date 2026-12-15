@@ -16,6 +16,7 @@ struct MessagePreviewText: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("MessagePreviewText")
 		Text(text)
 	}
 

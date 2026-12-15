@@ -32,6 +32,7 @@ struct ChannelForm: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("ChannelForm")
 		Form {
 			Section(header: Text("Channel Details")) {
 					HStack {

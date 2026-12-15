@@ -21,6 +21,7 @@ struct MessageContextMenuItems: View {
 	@State var relayDisplay: String?
 
 	var body: some View {
+		let _ = PhonePerf.body("MessageContextMenuItems")
 		VStack {
 			if message.pkiEncrypted {
 				Label("Encrypted", systemImage: "lock")

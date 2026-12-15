@@ -30,6 +30,7 @@ public struct RateLimitedButton<Content: View>: View {
 	}
 
 	public var body: some View {
+		let _ = PhonePerf.body("RateLimitedButton")
 		let percentRemaining = storage.rateLimitRemainingPercentage(forKey: key)
 		let secondsRemaining = storage.rateLimitSecondsRemaining(forKey: key)
 		if  percentRemaining > 0.0 {

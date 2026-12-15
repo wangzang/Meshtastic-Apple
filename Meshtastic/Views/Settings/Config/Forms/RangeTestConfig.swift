@@ -46,6 +46,7 @@ struct RangeTestConfig: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("RangeTestConfig")
 		MetadataConfigForm(
 			node: node, title: "Range", overlay: Self.overlay(),
 			request: accessoryManager.requestRangeTestModuleConfig,

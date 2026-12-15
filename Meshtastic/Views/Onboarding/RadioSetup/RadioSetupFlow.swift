@@ -43,6 +43,7 @@ struct RadioSetupFlow: View {
 	@State private var hasLoaded = false
 
 	var body: some View {
+		let _ = PhonePerf.body("RadioSetupFlow")
 		Group {
 			if let model {
 				RadioSetupPages(model: model, onFinished: close)
@@ -84,6 +85,7 @@ struct RadioSetupPages: View {
 	let onFinished: () -> Void
 
 	var body: some View {
+		let _ = PhonePerf.body("RadioSetupPages")
 		NavigationStack(path: $model.path) {
 			// The root hides its bar and pads the same height, so its title sits where the
 			// pushed pages' titles sit under their back button.

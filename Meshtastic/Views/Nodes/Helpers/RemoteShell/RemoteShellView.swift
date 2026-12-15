@@ -38,6 +38,7 @@ struct RemoteShellView: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("RemoteShellView")
 		VStack(spacing: 0) {
 			header
 			Divider()
@@ -412,6 +413,7 @@ struct TerminalKeyBar: View {
 	]
 
 	var body: some View {
+		let _ = PhonePerf.body("TerminalKeyBar")
 		HStack(spacing: 4) {
 			Group {
 				key("esc", label: "Escape", special: true) { session.send(.escape) }
@@ -528,6 +530,7 @@ private struct TerminalKeyCap<Label: View>: View {
 	@ViewBuilder let label: Label
 
 	var body: some View {
+		let _ = PhonePerf.body("TerminalKeyCap")
 		label
 			.font(.footnote.monospaced().weight(.medium))
 			.foregroundStyle(state == .locked ? Color(.systemBackground) : Color.primary)
@@ -577,6 +580,7 @@ private struct RepeatingKey: View {
 	@Environment(\.isEnabled) private var isEnabled
 
 	var body: some View {
+		let _ = PhonePerf.body("RepeatingKey")
 		TerminalKeyCap(pressed: repeatTask != nil) {
 			Image(systemName: systemImage)
 		}

@@ -32,6 +32,7 @@ struct Routes: View {
 				  SortDescriptor(\RouteEntity.date, order: .reverse)])
 	var routes: [RouteEntity]
 	var body: some View {
+		let _ = PhonePerf.body("Routes")
 
 		VStack {
 			if selectedRoute == nil {

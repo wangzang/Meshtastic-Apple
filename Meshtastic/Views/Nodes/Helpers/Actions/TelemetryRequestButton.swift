@@ -47,6 +47,7 @@ struct TelemetryRequestButton: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("TelemetryRequestButton")
 		let completion = rateLimitStorage.rateLimitRemainingPercentage(forKey: kind.rateLimitKey)
 		let secondsRemaining = Int(rateLimitStorage.rateLimitSecondsRemaining(forKey: kind.rateLimitKey))
 		Group {
@@ -173,6 +174,7 @@ private struct LocalStatsRequestMethodSheet: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("LocalStatsRequestMethodSheet")
 		SheetNavigationStack {
 			List {
 				Section("Send local stats request") {

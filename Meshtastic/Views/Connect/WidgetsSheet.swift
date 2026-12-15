@@ -33,6 +33,7 @@ struct WidgetsSheet: View {
 	private static let appleWidgetGuide = URL(string: "https://support.apple.com/118610")!
 
 	var body: some View {
+		let _ = PhonePerf.body("WidgetsSheet")
 		SheetNavigationStack {
 			Form {
 				liveActivitySections
@@ -229,6 +230,7 @@ private struct AddedRow: View {
 	let status: WidgetInventory.AddedStatus
 
 	var body: some View {
+		let _ = PhonePerf.body("AddedRow")
 		HStack(spacing: 12) {
 			Image(systemName: systemImage)
 				.foregroundStyle(Color.accentColor)
@@ -275,6 +277,7 @@ private struct NodePicker: View {
 	@State private var searchText = ""
 
 	var body: some View {
+		let _ = PhonePerf.body("NodePicker")
 		List {
 			if filtered.isEmpty {
 				Text("No nodes to track yet")

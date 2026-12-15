@@ -10,6 +10,7 @@ struct ChannelLock: View {
 
 	@Bindable var channel: ChannelEntity
 	var body: some View {
+		let _ = PhonePerf.body("ChannelLock")
 		/// Unencrypted - using no key at all or a known 1 byte key
 		if channel.psk?.hexDescription.count ?? 0 < 3 {
 			let preciseLoction = 17...32

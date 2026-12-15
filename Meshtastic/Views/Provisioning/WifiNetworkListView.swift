@@ -20,6 +20,7 @@ private struct NetworkRow: View {
 	@State private var showPasswordSheet = false
 
 	var body: some View {
+		let _ = PhonePerf.body("NetworkRow")
 		Button {
 			if network.isProtected {
 				showPasswordSheet = true
@@ -80,6 +81,7 @@ struct PasswordEntrySheet: View {
 	@FocusState private var passwordFocused: Bool
 
 	var body: some View {
+		let _ = PhonePerf.body("PasswordEntrySheet")
 		SheetNavigationStack {
 			Form {
 				Section {
@@ -135,6 +137,7 @@ struct WifiNetworkListView: View {
 	@State private var hiddenPassword = ""
 
 	var body: some View {
+		let _ = PhonePerf.body("WifiNetworkListView")
 		List {
 			Section {
 				ForEach(networks) { network in
@@ -186,6 +189,7 @@ private struct HiddenNetworkSheet: View {
 	@FocusState private var ssidFocused: Bool
 
 	var body: some View {
+		let _ = PhonePerf.body("HiddenNetworkSheet")
 		SheetNavigationStack {
 			Form {
 				Section {

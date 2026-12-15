@@ -16,6 +16,7 @@ struct GPIOPinPicker: View {
 	@Binding var selection: Int
 
 	var body: some View {
+		let _ = PhonePerf.body("GPIOPinPicker")
 		// The label wraps and the pin stays on the right. A plain Picker drops its value onto
 		// a line of its own once the label is too long to fit beside it, which the registry's
 		// longer names (such as "Transmit data (txd) GPIO pin") are on a phone.

@@ -22,6 +22,7 @@ struct AnimatedNodePin: View, Equatable {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("AnimatedNodePin")
 		// The pulse is drawn as a *background* of the pin, never a sibling in a sizing ZStack, so it
 		// stays concentric with the pin and can't change the hosted view's measured size (which the
 		// MapKit annotation view re-reads on every reuse). That keeps the halo centered instead of
@@ -81,6 +82,7 @@ struct PulsingCircle: View {
 	private let period: Double = 2.4
 
 	var body: some View {
+		let _ = PhonePerf.body("PulsingCircle")
 		if reduceMotion {
 			// Static halo (no breathing) when Reduce Motion is enabled.
 			Circle()

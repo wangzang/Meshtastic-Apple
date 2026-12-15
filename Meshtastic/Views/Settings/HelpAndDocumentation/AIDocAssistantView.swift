@@ -77,6 +77,7 @@ struct AIDocAssistantView: View {
 	// MARK: Body
 
 	var body: some View {
+		let _ = PhonePerf.body("AIDocAssistantView")
 		SheetNavigationStack {
 			VStack(spacing: 0) {
 				ScrollViewReader { proxy in

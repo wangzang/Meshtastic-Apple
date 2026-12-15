@@ -76,6 +76,7 @@ struct ShareChannels: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("ShareChannels")
 
 		VStack {
 			TipView(ShareChannelsTip(), arrowEdge: .bottom)

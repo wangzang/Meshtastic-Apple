@@ -30,6 +30,7 @@ struct DiscoverySummaryView: View {
 	@State private var join = BeaconJoinController()
 
 	var body: some View {
+		let _ = PhonePerf.body("DiscoverySummaryView")
 		List {
 			sessionOverviewSection
 			presetResultsSection

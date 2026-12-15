@@ -132,6 +132,7 @@ struct MetadataConfigForm<M: ConfigFormMessage, Leading: View, Trailing: View>: 
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("MetadataConfigForm")
 		let env = environment
 		ScrollViewReader { proxy in
 		Form {

@@ -9,6 +9,7 @@ import SwiftUI
 
 struct ScrollToBottomButtonView: View {
 	var body: some View {
+		let _ = PhonePerf.body("ScrollToBottomButtonView")
 		HStack(spacing: 4) {
 			Text("Jump to present")
 				.font(.caption)

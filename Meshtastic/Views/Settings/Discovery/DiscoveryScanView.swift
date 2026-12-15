@@ -95,6 +95,7 @@ struct DiscoveryScanView: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("DiscoveryScanView")
 		GeometryReader { proxy in
 			Group {
 				if let engine, usesFillMapLayout, let session = engine.session,

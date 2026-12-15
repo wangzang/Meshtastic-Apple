@@ -54,6 +54,7 @@ struct TraceRouteShareCard: View {
 	private typealias Style = TraceRouteShareStyle
 
 	var body: some View {
+		let _ = PhonePerf.body("TraceRouteShareCard")
 		if framed {
 			content
 				.padding(Style.margin)
@@ -179,6 +180,7 @@ struct TraceRouteShareBackground: View {
 	var glowRadius: CGFloat = 460
 
 	var body: some View {
+		let _ = PhonePerf.body("TraceRouteShareBackground")
 		ZStack {
 			LinearGradient(colors: [TraceRouteShareStyle.backgroundTop, TraceRouteShareStyle.backgroundBottom], startPoint: .top, endPoint: .bottom)
 			RadialGradient(
@@ -201,6 +203,7 @@ struct TraceRouteShareStats: View {
 	private typealias Style = TraceRouteShareStyle
 
 	var body: some View {
+		let _ = PhonePerf.body("TraceRouteShareStats")
 		let tiles = self.tiles
 		let perRow = max(columns ?? tiles.count, 1)
 		let rows = stride(from: 0, to: tiles.count, by: perRow).map { Array(tiles[$0..<min($0 + perRow, tiles.count)]) }
@@ -319,6 +322,7 @@ struct TraceRouteShareChains: View {
 	private typealias Style = TraceRouteShareStyle
 
 	var body: some View {
+		let _ = PhonePerf.body("TraceRouteShareChains")
 		if model.legs.back.isEmpty {
 			VStack(alignment: .leading, spacing: 10) {
 				forward
@@ -389,6 +393,7 @@ struct TraceRouteShareNodeCircle: View {
 	var colors: TraceRouteNodeCircleColors = .shareImage
 
 	var body: some View {
+		let _ = PhonePerf.body("TraceRouteShareNodeCircle")
 		Group {
 			if stop.isUnknownRepeater {
 				ZStack {
@@ -422,6 +427,7 @@ struct TraceRouteHopNumberBadge: View {
 	let number: Int
 
 	var body: some View {
+		let _ = PhonePerf.body("TraceRouteHopNumberBadge")
 		Text(verbatim: "\(number)")
 			.font(.system(size: 9.5, weight: .bold, design: .rounded))
 			.foregroundStyle(Color.white)
@@ -453,6 +459,7 @@ private struct TraceRouteShareChain: View {
 	private var connectorHeight: CGFloat { dense ? 13 : 15 }
 
 	var body: some View {
+		let _ = PhonePerf.body("TraceRouteShareChain")
 		VStack(alignment: .leading, spacing: 0) {
 			Label(title, systemImage: systemImage)
 				.font(.system(size: 14, weight: .bold))
@@ -597,6 +604,7 @@ struct TraceRouteShareMap: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("TraceRouteShareMap")
 		ZStack(alignment: .topLeading) {
 			Image(uiImage: image)
 				.resizable()

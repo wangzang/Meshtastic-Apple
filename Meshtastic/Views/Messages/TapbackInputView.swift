@@ -7,6 +7,7 @@ struct TapbackInputView: View {
 	let onEmojiSelected: (String) -> Void
 	
 	var body: some View {
+		let _ = PhonePerf.body("TapbackInputView")
 		NavigationView {
 			VStack(spacing: 0) {
 				TextField("Tap to enter emoji", text: $text)

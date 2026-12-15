@@ -20,6 +20,7 @@ struct TraceRouteHopTimeline: View {
 	@Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
 	var body: some View {
+		let _ = PhonePerf.body("TraceRouteHopTimeline")
 		if legs.back.isEmpty {
 			VStack(alignment: .leading, spacing: 10) {
 				forwardChain
@@ -97,6 +98,7 @@ private struct TraceRouteHopChain: View {
 	private var connectorHeight: CGFloat { dense ? 13 : 15 }
 
 	var body: some View {
+		let _ = PhonePerf.body("TraceRouteHopChain")
 		VStack(alignment: .leading, spacing: 0) {
 			Label(title, systemImage: systemImage)
 				.labelStyle(TraceRouteTightLabelStyle())
@@ -221,6 +223,7 @@ private struct TraceRouteHopLeg: View {
 	}
 
 	var body: some View {
+		let _ = PhonePerf.body("TraceRouteHopLeg")
 		HStack(spacing: 10) {
 			TraceRouteLegLine()
 				.stroke(color, style: StrokeStyle(lineWidth: 2.5, lineCap: .round, dash: stop.snr == nil ? [3, 4] : []))

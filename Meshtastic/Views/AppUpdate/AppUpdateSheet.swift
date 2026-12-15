@@ -15,6 +15,7 @@ struct AppUpdateSheet: View {
 	@Environment(\.openURL) private var openURL
 
 	var body: some View {
+		let _ = PhonePerf.body("AppUpdateSheet")
 		OnboardingPage(
 			title: String(localized: "New Version Available", comment: "Title of the sheet that says a newer app version is on the App Store"),
 			intro: AttributedString(String(localized: "Version \(release.version) of Meshtastic is on the App Store.", comment: "App update sheet; the value is the new app version")),

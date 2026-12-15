@@ -80,6 +80,7 @@ struct UserMessageRow: View {
 	}
 	
 	var body: some View {
+		let _ = PhonePerf.body("UserMessageRow")
 		// A retained message row can re-evaluate its body after the underlying MessageEntity has been
 		// deleted/invalidated (messages are pruned underneath the list). Reading any persisted property
 		// of a deleted @Model — directly, via the `fromUser` relationship, or through the MessageEntity
