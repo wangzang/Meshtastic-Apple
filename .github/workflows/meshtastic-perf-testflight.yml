@@ -9,6 +9,8 @@ on:
   push:
     branches:
       - perf
+    paths-ignore:
+      - .github/workflows/meshtastic-perf-status.yml
   workflow_dispatch:
 
 concurrency:

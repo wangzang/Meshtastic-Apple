@@ -6,6 +6,13 @@ name: Meshtastic Perf TestFlight status
 # names, never keys, tester names or emails.
 
 on:
+  # A push of this file runs it once, which also lets GitHub start it by hand: a workflow
+  # that has never run cannot be dispatched.
+  push:
+    branches:
+      - perf
+    paths:
+      - .github/workflows/meshtastic-perf-status.yml
   workflow_dispatch:
 
 permissions:
