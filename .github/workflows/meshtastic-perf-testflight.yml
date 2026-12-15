@@ -14,8 +14,11 @@ on:
   workflow_dispatch:
 
 concurrency:
+  # A build that has a Mac finishes: on December 15 a push cancelled one 14 minutes into its
+  # archive, after it had waited an hour for a Mac. A newer push waits for it, and replaces any
+  # build still waiting.
   group: meshtastic-perf-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 permissions:
   contents: read
