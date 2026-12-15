@@ -2,6 +2,14 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>CADisableMinimumFrameDurationOnPhone</key>
+	<true/>
+	<key>MeshPerfSourceBranch</key>
+	<string>$(MESH_PERF_SOURCE_BRANCH)</string>
+	<key>MeshPerfSourceCommit</key>
+	<string>$(MESH_PERF_SOURCE_COMMIT)</string>
+	<key>MeshPerfUploadURL</key>
+	<string>https://replay.boatpuck.com/api/perf</string>
 	<key>MeshtasticAppGroup</key>
 	<string>$(MESHTASTIC_APP_GROUP)</string>
 	<key>MeshtasticMessageSharingAccessGroup</key>
@@ -9,7 +17,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Meshtastic</string>
+	<string>Mesh Perf</string>
 	<key>CFBundleDocumentTypes</key>
 	<array>
 		<dict>

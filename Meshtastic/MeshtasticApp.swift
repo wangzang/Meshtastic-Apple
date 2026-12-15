@@ -59,6 +59,9 @@ struct MeshtasticAppleApp: App {
 		SpatialLookout.migrateEighthTurns()
 #endif
 
+		// Mesh Perf: this fork's builds never start Meshtastic's Datadog, so Karl's test app
+		// sends nothing to the Meshtastic project's monitoring.
+		#if !MESH_PERF
 		if Self.shouldInitializeAppServices {
 			// Initialize Datadog
 			// RUM Client Tokens are NOT secret
@@ -106,9 +109,13 @@ struct MeshtasticAppleApp: App {
 			RUM.enable(with: rumConfig)
 
 		}
+		#endif
 
 		accessoryManager = AccessoryManager.shared
 		accessoryManager.appState = appState
+		if Self.shouldInitializeAppServices {
+			MeshPerf.start(accessoryManager: accessoryManager)
+		}
 
 		// Lockdown coordinator. Constructed here so it lives at app scope and is
 		// injected into the SwiftUI environment for views to observe. The sender
@@ -363,6 +370,7 @@ struct MeshtasticAppleApp: App {
 				// eviction on a committed chunk boundary instead.
 				MeshPackets.appIsActive = false
 				startBackgroundMaintenance(persistenceController)
+				PhonePerfMeter.shared.appBackgrounded()
 			case .inactive:
 				Logger.services.info("🎬 [App] Scene is inactive")
 			case .active:
@@ -370,6 +378,7 @@ struct MeshtasticAppleApp: App {
 				MeshPackets.appIsActive = true
 				accessoryManager.appDidBecomeActive()
 				appState.refreshBadgeCount(context: persistenceController.container.mainContext)
+				PhonePerfMeter.shared.appActive()
 				#if os(visionOS)
 				// The cinema closed the main window and the app went to the background with the
 				// space up: if the reopen asked for on the way there was ignored, nothing else
