@@ -10,9 +10,21 @@ on:
     branches:
       - perf
   workflow_dispatch:
+    inputs:
+      runner:
+        # December 15, 2026: two pushes in a row waited 15 minutes and were dropped with
+        # "Due to capacity constraints, jobs targeting macOS arm64 runners may experience
+        # longer queue times". The Intel Macs are a way round that.
+        description: 'GitHub Mac to build on'
+        type: choice
+        options:
+          - macos-26
+          - macos-15-intel
+          - macos-15
+        default: macos-26
 
 concurrency:
-  group: meshtastic-perf-${{ github.ref }}
+  group: meshtastic-perf-${{ github.ref }}-${{ inputs.runner || 'macos-26' }}
   cancel-in-progress: true
 
 permissions:
@@ -24,7 +36,7 @@ env:
 
 jobs:
   testflight:
-    runs-on: macos-26
+    runs-on: ${{ inputs.runner || 'macos-26' }}
     timeout-minutes: 120
     steps:
       - name: Checkout
@@ -34,10 +46,20 @@ jobs:
           persist-credentials: false
 
       - name: Select Xcode
-        # The version upstream's own unit-test workflow uses.
+        # 26.4.1 is what upstream's own unit-test workflow uses; on a Mac without it, the
+        # newest Xcode 26 there.
         run: |
-          sudo xcode-select -s /Applications/Xcode_26.4.1.app/Contents/Developer
+          ls -d /Applications/Xcode_26*.app 2>/dev/null || true
+          xcode=/Applications/Xcode_26.4.1.app
+          if [ ! -d "$xcode" ]; then
+            xcode=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          fi
+          if [ -z "$xcode" ]; then
+            echo "::error::No Xcode 26 on this runner"; exit 1
+          fi
+          sudo xcode-select -s "$xcode/Contents/Developer"
           xcodebuild -version
+          echo "::notice::Building on $(uname -m) with $(basename "$xcode")"
 
       - name: Signing settings for Karl's team
         # Config/Local.xcconfig is upstream's documented way to build under another team
