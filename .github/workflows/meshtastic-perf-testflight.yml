@@ -10,21 +10,9 @@ on:
     branches:
       - perf
   workflow_dispatch:
-    inputs:
-      runner:
-        # December 15, 2026: two pushes in a row waited 15 minutes and were dropped with
-        # "Due to capacity constraints, jobs targeting macOS arm64 runners may experience
-        # longer queue times". The Intel Macs are a way round that.
-        description: 'GitHub Mac to build on'
-        type: choice
-        options:
-          - macos-26
-          - macos-15-intel
-          - macos-15
-        default: macos-26
 
 concurrency:
-  group: meshtastic-perf-${{ github.ref }}-${{ inputs.runner || 'macos-26' }}
+  group: meshtastic-perf-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -36,7 +24,10 @@ env:
 
 jobs:
   testflight:
-    runs-on: ${{ inputs.runner || 'macos-26' }}
+    # Apple silicon only. GitHub's Intel Macs (macos-15-intel) have Xcode 26.3 at most, and
+    # mvt-tools needs Swift 6.3 (Xcode 26.4): tried December 15, 2026. When GitHub is short
+    # of Apple-silicon Macs a build waits 15 minutes and is dropped; dispatch it again.
+    runs-on: macos-26
     timeout-minutes: 120
     steps:
       - name: Checkout
@@ -47,7 +38,7 @@ jobs:
 
       - name: Select Xcode
         # 26.4.1 is what upstream's own unit-test workflow uses; on a Mac without it, the
-        # newest Xcode 26 there.
+        # newest Xcode 26 there (it needs 26.4 or later).
         run: |
           ls -d /Applications/Xcode_26*.app 2>/dev/null || true
           xcode=/Applications/Xcode_26.4.1.app
