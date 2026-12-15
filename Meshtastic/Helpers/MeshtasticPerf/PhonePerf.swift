@@ -370,7 +370,8 @@ final class PhonePerfMeter: NSObject, ObservableObject {
 
     // MARK: MetricKit
 
-    /// Apple's own daily measurements: scroll hitch ratio, hang time, and hang call stacks.
+    /// Apple's own daily measurements: scroll hitch ratio, hang time, hang call stacks, and the
+    /// battery inputs (time in the foreground and background, CPU time, location time).
     func startMetricKit() {
         MXMetricManager.shared.add(self)
     }
@@ -392,9 +393,23 @@ extension PhonePerfMeter: MXMetricManagerSubscriber {
                     hangSeconds += Double(bucket.bucketCount) * bucket.bucketStart.converted(to: .seconds).value
                 }
             }
-            return PhonePerfMetricKit(fromUTC: PhonePerfReport.utc(payload.timeStampBegin), toUTC: PhonePerfReport.utc(payload.timeStampEnd),
-                                      scrollHitchMsPerSecond: payload.animationMetrics?.scrollHitchTimeRatio.value,
-                                      hangs: hangs, hangSeconds: hangSeconds, hangStacks: nil)
+            var entry = PhonePerfMetricKit(fromUTC: PhonePerfReport.utc(payload.timeStampBegin), toUTC: PhonePerfReport.utc(payload.timeStampEnd),
+                                           scrollHitchMsPerSecond: payload.animationMetrics?.scrollHitchTimeRatio.value,
+                                           hangs: hangs, hangSeconds: hangSeconds, hangStacks: nil)
+            func seconds(_ time: Measurement<UnitDuration>?) -> Double? { time?.converted(to: .seconds).value }
+            entry.foregroundSeconds = seconds(payload.applicationTimeMetrics?.cumulativeForegroundTime)
+            entry.backgroundSeconds = seconds(payload.applicationTimeMetrics?.cumulativeBackgroundTime)
+            entry.backgroundLocationSeconds = seconds(payload.applicationTimeMetrics?.cumulativeBackgroundLocationTime)
+            entry.cpuSeconds = seconds(payload.cpuMetrics?.cumulativeCPUTime)
+            if let location = payload.locationActivityMetrics {
+                entry.locationNavigationSeconds = seconds(location.cumulativeBestAccuracyForNavigationTime)
+                entry.locationBestSeconds = seconds(location.cumulativeBestAccuracyTime)
+                entry.location10mSeconds = seconds(location.cumulativeNearestTenMetersAccuracyTime)
+                entry.location100mSeconds = seconds(location.cumulativeHundredMetersAccuracyTime)
+                entry.location1kmSeconds = seconds(location.cumulativeKilometerAccuracyTime)
+                entry.location3kmSeconds = seconds(location.cumulativeThreeKilometersAccuracyTime)
+            }
+            return entry
         }
         Task { @MainActor in PhonePerfMeter.shared.received(entries) }
     }
@@ -406,10 +421,13 @@ extension PhonePerfMeter: MXMetricManagerSubscriber {
                 guard tree.count <= 24_000 else { return nil }
                 return .init(ms: hang.hangDuration.converted(to: .milliseconds).value, tree: tree)
             }
-            guard !stacks.isEmpty else { return nil }
-            return PhonePerfMetricKit(fromUTC: PhonePerfReport.utc(payload.timeStampBegin), toUTC: PhonePerfReport.utc(payload.timeStampEnd),
-                                      scrollHitchMsPerSecond: nil, hangs: stacks.count, hangSeconds: nil,
-                                      hangStacks: Array(stacks.prefix(2)))
+            let cpuExceptions = payload.cpuExceptionDiagnostics?.count ?? 0
+            guard !stacks.isEmpty || cpuExceptions > 0 else { return nil }
+            var entry = PhonePerfMetricKit(fromUTC: PhonePerfReport.utc(payload.timeStampBegin), toUTC: PhonePerfReport.utc(payload.timeStampEnd),
+                                           scrollHitchMsPerSecond: nil, hangs: stacks.isEmpty ? nil : stacks.count, hangSeconds: nil,
+                                           hangStacks: stacks.isEmpty ? nil : Array(stacks.prefix(2)))
+            entry.cpuExceptions = cpuExceptions > 0 ? cpuExceptions : nil
+            return entry
         }
         guard !entries.isEmpty else { return }
         Task { @MainActor in PhonePerfMeter.shared.received(entries) }

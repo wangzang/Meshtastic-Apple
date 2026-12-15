@@ -77,10 +77,30 @@ struct PhonePerfMetricKit: Codable, Equatable {
     var hangs: Int?
     var hangSeconds: Double?
     var hangStacks: [HangStack]?
+    // Battery (Meshtastic Perf only): the day's inputs to iOS's per-app battery figure, in
+    // seconds. Location time is split by the accuracy the app asked Core Location for.
+    var foregroundSeconds: Double?
+    var backgroundSeconds: Double?
+    var backgroundLocationSeconds: Double?
+    var cpuSeconds: Double?
+    var locationNavigationSeconds: Double?
+    var locationBestSeconds: Double?
+    var location10mSeconds: Double?
+    var location100mSeconds: Double?
+    var location1kmSeconds: Double?
+    var location3kmSeconds: Double?
+    /// Times iOS flagged this app for using too much CPU (MXCPUExceptionDiagnostic).
+    var cpuExceptions: Int?
 
     enum CodingKeys: String, CodingKey {
         case fromUTC = "from_utc", toUTC = "to_utc", scrollHitchMsPerSecond = "scroll_hitch_ms_per_s"
         case hangs, hangSeconds = "hang_s", hangStacks = "hang_stacks"
+        case foregroundSeconds = "foreground_s", backgroundSeconds = "background_s"
+        case backgroundLocationSeconds = "background_location_s", cpuSeconds = "cpu_s"
+        case locationNavigationSeconds = "location_navigation_s", locationBestSeconds = "location_best_s"
+        case location10mSeconds = "location_10m_s", location100mSeconds = "location_100m_s"
+        case location1kmSeconds = "location_1km_s", location3kmSeconds = "location_3km_s"
+        case cpuExceptions = "cpu_exceptions"
     }
 }
 
