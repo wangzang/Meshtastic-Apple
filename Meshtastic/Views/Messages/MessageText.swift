@@ -7,7 +7,9 @@ import Translation
 
 struct MessageText: View {
 	@Environment(\.modelContext) private var context
-	@EnvironmentObject var accessoryManager: AccessoryManager
+	/// Read, not observed: this view only hands the manager to sheets and link handling. Observing
+	/// it redrew every visible message whenever any of its published values changed.
+	private var accessoryManager: AccessoryManager { AccessoryManager.shared }
 	@EnvironmentObject private var router: Router
 
 	let message: MessageEntity

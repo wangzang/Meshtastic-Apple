@@ -3,7 +3,6 @@ import MeshtasticProtobufs
 import SwiftUI
 
 struct ChannelMessageRow: View {
-	@EnvironmentObject var appState: AppState
 	@Environment(\.modelContext) private var context
 	
 	// Core Data object observed for changes (like Tapbacks being received)

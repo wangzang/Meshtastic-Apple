@@ -11,7 +11,6 @@ import SwiftUI
 
 struct UserMessageRow: View {
 	
-	@EnvironmentObject var appState: AppState
 	@Environment(\.modelContext) private var context
 	@Bindable var message: MessageEntity
 	let replyMessage: MessageEntity?

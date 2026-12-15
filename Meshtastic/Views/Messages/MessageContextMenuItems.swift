@@ -4,7 +4,6 @@ import OSLog
 
 struct MessageContextMenuItems: View {
 	@Environment(\.modelContext) private var context
-	@EnvironmentObject var accessoryManager: AccessoryManager
 
 	let message: MessageEntity
 	let tapBackDestination: MessageDestination
