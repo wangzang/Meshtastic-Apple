@@ -78,7 +78,7 @@ jobs:
           print(f"App: {app['attributes']['name']} ({app['attributes']['bundleId']})")
 
           builds = get('/v1/builds', **{'filter[app]': app['id'], 'sort': '-uploadedDate', 'limit': '5',
-                                        'fields[builds]': 'version,processingState,uploadedDate,expired',
+                                        'fields[builds]': 'version,processingState,uploadedDate,expired,buildBetaDetail',
                                         'include': 'buildBetaDetail',
                                         'fields[buildBetaDetails]': 'internalBuildState'})
           beta = {d['id']: d['attributes'] for d in builds.get('included', []) if d['type'] == 'buildBetaDetails'}
