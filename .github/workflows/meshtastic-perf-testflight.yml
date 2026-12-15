@@ -108,6 +108,20 @@ jobs:
           /usr/libexec/PlistBuddy -c "Add :MeshtasticPerfUploadKey string $MESHTASTIC_PERF_UPLOAD_KEY" "$plist" >/dev/null
           echo "Report key added."
 
+      - name: Resolve Swift packages
+        # On its own, with all its output: on December 15 the archive stopped at "Could not
+        # resolve package dependencies:" and the filtered log hid which package and why.
+        run: |
+          for attempt in 1 2; do
+            xcodebuild -resolvePackageDependencies \
+              -workspace Meshtastic.xcworkspace \
+              -scheme Meshtastic \
+              -skipPackagePluginValidation -skipMacroValidation && exit 0
+            echo "::warning::Package resolution failed (attempt $attempt)"
+            sleep 20
+          done
+          exit 1
+
       - name: Compile only (no secrets)
         if: steps.secrets.outputs.signed != 'true'
         run: |
@@ -124,7 +138,7 @@ jobs:
             MESHTASTIC_PERF_SOURCE_BRANCH="$GITHUB_REF_NAME" \
             2>&1 | tee "$RUNNER_TEMP/xcodebuild.log" | grep -E "error:|warning: .*PhonePerf|BUILD (SUCCEEDED|FAILED)|\*\* " || true
           grep -q "BUILD SUCCEEDED" "$RUNNER_TEMP/xcodebuild.log" || {
-            echo "── errors ──"; grep -E "error:" "$RUNNER_TEMP/xcodebuild.log" | sort -u | head -60; exit 1; }
+            echo "── errors, with the lines after each ──"; grep -E -A6 "error:" "$RUNNER_TEMP/xcodebuild.log" | head -150; exit 1; }
 
       - name: Prepare App Store Connect key
         if: steps.secrets.outputs.signed == 'true'
@@ -162,7 +176,7 @@ jobs:
             MESHTASTIC_PERF_SOURCE_BRANCH="$GITHUB_REF_NAME" \
             2>&1 | tee "$RUNNER_TEMP/xcodebuild.log" | grep -E "error:|ARCHIVE (SUCCEEDED|FAILED)|\*\* " || true
           grep -q "ARCHIVE SUCCEEDED" "$RUNNER_TEMP/xcodebuild.log" || {
-            echo "── errors ──"; grep -E "error:" "$RUNNER_TEMP/xcodebuild.log" | sort -u | head -60; exit 1; }
+            echo "── errors, with the lines after each ──"; grep -E -A6 "error:" "$RUNNER_TEMP/xcodebuild.log" | head -150; exit 1; }
           echo "ARCHIVE=$archive" >> "$GITHUB_ENV"
           app="$(ls -d "$archive"/Products/Applications/*.app | head -1)"
           for key in CFBundleIdentifier CFBundleDisplayName CFBundleVersion MeshtasticPerfSourceCommit; do
