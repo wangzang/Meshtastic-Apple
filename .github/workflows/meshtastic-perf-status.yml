@@ -43,7 +43,7 @@ jobs:
                              os.environ['ASC_PRIVATE_KEY'], algorithm='ES256',
                              headers={'kid': os.environ['ASC_KEY_ID'], 'typ': 'JWT'})
 
-          def get(path, **query):
+          def get(path, required=True, **query):
               url = 'https://api.appstoreconnect.apple.com' + path
               if query:
                   url += '?' + urllib.parse.urlencode(query)
@@ -52,8 +52,10 @@ jobs:
                   with urllib.request.urlopen(req, timeout=30) as r:
                       return json.load(r)
               except urllib.error.HTTPError as e:
-                  print(f'::error::{path}: HTTP {e.code} {e.read()[:300]!r}')
-                  sys.exit(1)
+                  print(f"::{'error' if required else 'warning'}::{path}: HTTP {e.code} {e.read()[:300]!r}")
+                  if required:
+                      sys.exit(1)
+                  return None
 
           apps = get('/v1/apps', **{'filter[bundleId]': os.environ['BUNDLE_ID'], 'fields[apps]': 'name,bundleId'})['data']
           if not apps:
@@ -87,3 +89,37 @@ jobs:
               testers = get(f"/v1/betaGroups/{g['id']}/betaTesters", **{'limit': '200', 'fields[betaTesters]': 'state'})['data']
               print(f"  {a['name']}: {'internal' if a['isInternalGroup'] else 'external'}, "
                     f"{'all builds' if a.get('hasAccessToAllBuilds') else 'chosen builds only'}, {len(testers)} tester(s)")
+
+          # What the upload's signing will need. The archive is unsigned and export signs it, so
+          # export needs an App ID for the app and each thing inside it, and this key must be
+          # allowed to see certificates and profiles. Xcode registers missing App IDs itself;
+          # this shows whether it has, and what each one has turned on.
+          prefix = os.environ['BUNDLE_ID']
+          print('App IDs:')
+          for ident in (prefix, prefix + '.Widgets', prefix + '.MessagesExtension', prefix + '.watchkitapp'):
+              found = get('/v1/bundleIds', required=False,
+                          **{'filter[identifier]': ident, 'include': 'bundleIdCapabilities',
+                             'fields[bundleIds]': 'identifier,platform,bundleIdCapabilities',
+                             'fields[bundleIdCapabilities]': 'capabilityType', 'limit': '20'})
+              if found is None:
+                  break
+              exact = [d for d in found['data'] if d['attributes']['identifier'] == ident]
+              if not exact:
+                  print(f'  {ident}: not registered yet')
+                  continue
+              caps = sorted({c['attributes']['capabilityType'] for c in found.get('included', [])
+                             if c['type'] == 'bundleIdCapabilities'
+                             and c['id'] in {r['id'] for r in (exact[0].get('relationships', {})
+                                                               .get('bundleIdCapabilities', {}).get('data') or [])}})
+              print(f"  {ident}: registered ({exact[0]['attributes']['platform']}); "
+                    f"turned on: {', '.join(caps) or 'nothing extra'}")
+
+          certs = get('/v1/certificates', required=False,
+                      **{'fields[certificates]': 'certificateType', 'limit': '200'})
+          if certs is None:
+              print('Certificates: this key cannot list them, so export signing will likely be refused too.')
+          else:
+              kinds = {}
+              for c in certs['data']:
+                  kinds[c['attributes']['certificateType']] = kinds.get(c['attributes']['certificateType'], 0) + 1
+              print('Certificates on the team: ' + (', '.join(f'{k} x{v}' for k, v in sorted(kinds.items())) or 'none'))

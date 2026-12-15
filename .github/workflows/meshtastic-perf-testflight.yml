@@ -115,23 +115,76 @@ jobs:
           done
           exit 1
 
-      - name: Compile only (no secrets)
-        if: steps.secrets.outputs.signed != 'true'
+      - name: Archive (unsigned)
+        # Unsigned, as BoatPuck's TestFlight builds on this team do: in September a signed
+        # archive there tried to make an Apple Development certificate after the team had hit
+        # its limit. The real signing happens once, at upload. Without the App Store Connect
+        # secrets this is where the build stops: it still says whether the code compiles.
         run: |
           set -o pipefail
-          xcodebuild build \
+          archive="$RUNNER_TEMP/MeshtasticPerf.xcarchive"
+          xcodebuild archive \
             -workspace Meshtastic.xcworkspace \
             -scheme Meshtastic \
             -configuration Release \
             -destination 'generic/platform=iOS' \
+            -archivePath "$archive" \
             -skipPackagePluginValidation -skipMacroValidation \
+            DEVELOPMENT_TEAM="$TEAM_ID" \
+            CODE_SIGNING_REQUIRED=NO \
             CODE_SIGNING_ALLOWED=NO \
             CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" \
             MESHTASTIC_PERF_SOURCE_COMMIT="${GITHUB_SHA:0:12}" \
             MESHTASTIC_PERF_SOURCE_BRANCH="$GITHUB_REF_NAME" \
-            2>&1 | tee "$RUNNER_TEMP/xcodebuild.log" | grep -E "error:|warning: .*PhonePerf|BUILD (SUCCEEDED|FAILED)|\*\* " || true
-          grep -q "BUILD SUCCEEDED" "$RUNNER_TEMP/xcodebuild.log" || {
+            2>&1 | tee "$RUNNER_TEMP/xcodebuild.log" | grep -E "error:|warning: .*PhonePerf|ARCHIVE (SUCCEEDED|FAILED)|\*\* " || true
+          grep -q "ARCHIVE SUCCEEDED" "$RUNNER_TEMP/xcodebuild.log" || {
             echo "── errors, with the lines after each ──"; grep -E -A6 "error:" "$RUNNER_TEMP/xcodebuild.log" | head -150; exit 1; }
+          echo "ARCHIVE=$archive" >> "$GITHUB_ENV"
+          app="$archive/Products/Applications/Meshtastic.app"
+          test -d "$app"
+          echo "APP=$app" >> "$GITHUB_ENV"
+          echo "Inside the app:"; (cd "$app" && find . -maxdepth 3 \( -name '*.app' -o -name '*.appex' -o -name '*.framework' \) | sort)
+          # Every bundle's version must match the app's, or App Store Connect refuses the upload.
+          want="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Info.plist") ($(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$app/Info.plist"))"
+          echo "Meshtastic Perf $want, $(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist"), commit $(/usr/libexec/PlistBuddy -c 'Print :MeshtasticPerfSourceCommit' "$app/Info.plist")"
+          find "$app" -mindepth 2 \( -name '*.app' -o -name '*.appex' \) -print0 | while IFS= read -r -d '' b; do
+            got="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$b/Info.plist") ($(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$b/Info.plist"))"
+            echo "  $(basename "$b"): $(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$b/Info.plist") $got"
+            [ "$got" = "$want" ] || { echo "::error::$(basename "$b") is $got, the app is $want"; exit 1; }
+          done
+
+      - name: Carry each bundle's entitlements into the upload
+        # Export signs with the entitlements it finds on each bundle, and an unsigned archive has
+        # none: without this the app and widgets lose their shared app group and keychain groups.
+        # Sign each one ad hoc with its entitlements file, the $(…) settings filled in as the
+        # build would. Inner bundles first; the app's signature then seals them.
+        if: steps.secrets.outputs.signed == 'true'
+        run: |
+          ent="$RUNNER_TEMP/entitlements"; mkdir -p "$ent"
+          fill() {
+            sed -e "s/\$(AppIdentifierPrefix)/$TEAM_ID./g" \
+                -e "s/\$(MESHTASTIC_APP_GROUP)/group.$BUNDLE_ID_PREFIX/g" \
+                -e "s/\$(MESHTASTIC_BUNDLE_ID_PREFIX)/$BUNDLE_ID_PREFIX/g" "$1" > "$2"
+            if grep -q '\$(' "$2"; then echo "::error::$1 has a setting this step does not fill in"; grep '\$(' "$2"; exit 1; fi
+            plutil -lint "$2"
+          }
+          sign() {  # bundle, entitlements source
+            [ -d "$1" ] || { echo "::error::Not in the archive: $1"; exit 1; }
+            out="$ent/$(basename "$1").entitlements"
+            fill "$2" "$out"
+            codesign --force --sign - --entitlements "$out" --generate-entitlement-der --timestamp=none "$1"
+            echo "── $(basename "$1")"; codesign -d --entitlements - --xml "$1" 2>/dev/null | plutil -p - || true
+          }
+          find "$APP" -depth \( -name '*.framework' -o -name '*.dylib' \) -print0 |
+            xargs -0 -I{} codesign --force --sign - --timestamp=none "{}"
+          sign "$APP/Watch/Meshtastic Watch App.app" "Meshtastic Watch App/Meshtastic Watch App.entitlements"
+          sign "$APP/PlugIns/WidgetsExtension.appex" Widgets/WidgetsExtension.entitlements
+          sign "$APP/PlugIns/MeshtasticMessages.appex" MeshtasticMessages/MeshtasticMessages.entitlements
+          others="$(find "$APP/PlugIns" -mindepth 1 -maxdepth 1 -name '*.appex' ! -name WidgetsExtension.appex ! -name MeshtasticMessages.appex)"
+          [ -z "$others" ] || { echo "::error::Extensions this step does not know: $others"; exit 1; }
+          sign "$APP" Meshtastic/Meshtastic-PersonalTeam.entitlements
+          codesign -d --entitlements - --xml "$APP" 2>/dev/null | grep -q "group.$BUNDLE_ID_PREFIX"
+          codesign -d --entitlements - --xml "$APP/PlugIns/WidgetsExtension.appex" 2>/dev/null | grep -q "group.$BUNDLE_ID_PREFIX"
 
       - name: Prepare App Store Connect key
         if: steps.secrets.outputs.signed == 'true'
@@ -144,38 +197,6 @@ jobs:
           printf '%s\n' "$ASC_PRIVATE_KEY" > "$key_dir/AuthKey_${ASC_KEY_ID}.p8"
           chmod 600 "$key_dir/AuthKey_${ASC_KEY_ID}.p8"
           echo "ASC_KEY_PATH=$key_dir/AuthKey_${ASC_KEY_ID}.p8" >> "$GITHUB_ENV"
-
-      - name: Archive (signed)
-        if: steps.secrets.outputs.signed == 'true'
-        env:
-          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-        run: |
-          set -o pipefail
-          archive="$RUNNER_TEMP/MeshtasticPerf.xcarchive"
-          xcodebuild archive \
-            -workspace Meshtastic.xcworkspace \
-            -scheme Meshtastic \
-            -configuration Release \
-            -destination 'generic/platform=iOS' \
-            -archivePath "$archive" \
-            -skipPackagePluginValidation -skipMacroValidation \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$ASC_KEY_PATH" \
-            -authenticationKeyID "$ASC_KEY_ID" \
-            -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
-            CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" \
-            MESHTASTIC_PERF_SOURCE_COMMIT="${GITHUB_SHA:0:12}" \
-            MESHTASTIC_PERF_SOURCE_BRANCH="$GITHUB_REF_NAME" \
-            2>&1 | tee "$RUNNER_TEMP/xcodebuild.log" | grep -E "error:|ARCHIVE (SUCCEEDED|FAILED)|\*\* " || true
-          grep -q "ARCHIVE SUCCEEDED" "$RUNNER_TEMP/xcodebuild.log" || {
-            echo "── errors, with the lines after each ──"; grep -E -A6 "error:" "$RUNNER_TEMP/xcodebuild.log" | head -150; exit 1; }
-          echo "ARCHIVE=$archive" >> "$GITHUB_ENV"
-          app="$(ls -d "$archive"/Products/Applications/*.app | head -1)"
-          for key in CFBundleIdentifier CFBundleDisplayName CFBundleVersion MeshtasticPerfSourceCommit; do
-            echo "$key: $(/usr/libexec/PlistBuddy -c "Print :$key" "$app/Info.plist" 2>/dev/null)"
-          done
-          codesign -d --entitlements - "$app" 2>&1 | grep -E "application-groups|keychain" -A2 || true
 
       - name: Keep debug symbols (dSYMs)
         if: steps.secrets.outputs.signed == 'true'
