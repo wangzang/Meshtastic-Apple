@@ -2315,7 +2315,7 @@ actor MeshPackets {
 							if packet.to == connectedNode, shouldRecomputeDirectUnread() {
 								let unreadCount = await newMessage.toUser?.unreadMessages(context: modelContext, skipLastMessageCheck: true) ?? 0 // skipLastMessageCheck=true because we don't update lastMessage on our own connected node
 								Task { @MainActor in
-									appState?.unreadDirectMessages = unreadCount
+									appState?.setUnreadDirectMessages(unreadCount)
 								}
 							}
 							if !(newMessage.fromUser?.mute ?? false) {
@@ -2418,7 +2418,7 @@ actor MeshPackets {
 											let mainContext = PersistenceController.shared.context
 											let liveDescriptor = FetchDescriptor<MyInfoEntity>(predicate: #Predicate { $0.myNodeNum == connectedNodeNum })
 											if let liveMyInfo = try? mainContext.fetch(liveDescriptor).first {
-												appState?.unreadChannelMessages = liveMyInfo.unreadMessages(context: mainContext)
+												appState?.setUnreadChannelMessages(liveMyInfo.unreadMessages(context: mainContext))
 											}
 										}
 										if let notification {

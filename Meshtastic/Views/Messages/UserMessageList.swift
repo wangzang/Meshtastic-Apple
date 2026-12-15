@@ -65,7 +65,7 @@ struct UserMessageList: View {
 			if let connectedPeripheralNum = accessoryManager.activeDeviceNum,
 			   let connectedNode = getNodeInfo(id: connectedPeripheralNum, context: context),
 			   let connectedUser = connectedNode.user {
-				appState.unreadDirectMessages = connectedUser.unreadMessages(context: context, skipLastMessageCheck: true) // skipLastMessageCheck=true because we don't update lastMessage on our own connected node
+				appState.setUnreadDirectMessages(connectedUser.unreadMessages(context: context, skipLastMessageCheck: true)) // skipLastMessageCheck=true because we don't update lastMessage on our own connected node
 			}
 			// Refresh other unread surfaces (CarPlay templates) too. Only when something was
 			// actually marked read: this view reloads on that notification, and an unconditional

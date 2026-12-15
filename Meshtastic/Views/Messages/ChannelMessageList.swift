@@ -73,7 +73,7 @@ struct ChannelMessageList: View {
 				try context.save()
 			}
 			Logger.data.info("📖 [App] All unread messages marked as read.")
-			appState.unreadChannelMessages = myInfo.unreadMessages
+			appState.setUnreadChannelMessages(myInfo.unreadMessages)
 			// Refresh other unread surfaces (CarPlay templates) too. Only when something was
 			// actually marked read: this view reloads on that notification, and an unconditional
 			// post would have it marking read and reloading in a loop.

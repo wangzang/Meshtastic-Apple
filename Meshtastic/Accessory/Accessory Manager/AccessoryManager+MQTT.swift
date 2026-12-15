@@ -63,8 +63,8 @@ extension AccessoryManager {
 					}
 				}
 				// Set initial unread message badge states
-				appState.unreadChannelMessages = fetchedNodeInfo[0].myInfo?.unreadMessages(context: context) ?? 0
-				appState.unreadDirectMessages = fetchedNodeInfo[0].user?.unreadMessages(context: context, skipLastMessageCheck: true) ?? 0 // skipLastMessageCheck=true because we don't update lastMessage on our own connected node
+				appState.setUnreadChannelMessages(fetchedNodeInfo[0].myInfo?.unreadMessages(context: context) ?? 0)
+				appState.setUnreadDirectMessages(fetchedNodeInfo[0].user?.unreadMessages(context: context, skipLastMessageCheck: true) ?? 0) // skipLastMessageCheck=true because we don't update lastMessage on our own connected node
 
 				// Set wantRangeTestPackets and wantStoreAndForwardPackets
 				wantRangeTestPackets = fetchedNodeInfo[0].rangeTestConfig?.enabled ?? false

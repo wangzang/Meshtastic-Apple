@@ -59,6 +59,22 @@ class AppState: ObservableObject {
 	var launchNavigation: NavigationState?
 	@Published var unreadChannelMessages: Int
 	@Published var unreadDirectMessages: Int
+
+	/// Sets the channel unread count only when it changes. A @Published property announces every
+	/// assignment, the same value included, and each announcement redraws every view observing
+	/// AppState.
+	func setUnreadChannelMessages(_ count: Int) {
+		if unreadChannelMessages != count {
+			unreadChannelMessages = count
+		}
+	}
+
+	/// Sets the direct-message unread count only when it changes. See `setUnreadChannelMessages`.
+	func setUnreadDirectMessages(_ count: Int) {
+		if unreadDirectMessages != count {
+			unreadDirectMessages = count
+		}
+	}
 	/// Bumped after a node-switch restore to force @Query-backed views to rebuild and
 	/// refetch, so they drop objects cached from the previous node's database. Applied
 	/// as `.id(appState.databaseResetID)` on the root content view.
