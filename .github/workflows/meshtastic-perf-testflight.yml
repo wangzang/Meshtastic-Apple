@@ -12,6 +12,11 @@ on:
     paths-ignore:
       - .github/workflows/meshtastic-perf-status.yml
   workflow_dispatch:
+    inputs:
+      wait_for_build:
+        description: Only wait for this already-uploaded build number to be ready in TestFlight (no Mac)
+        required: false
+        default: ''
 
 concurrency:
   # A build that has a Mac finishes: on December 15 a push cancelled one 14 minutes into its
@@ -32,8 +37,11 @@ jobs:
     # Apple silicon only. GitHub's Intel Macs (macos-15-intel) have Xcode 26.3 at most, and
     # mvt-tools needs Swift 6.3 (Xcode 26.4): tried December 15, 2026. When GitHub is short
     # of Apple-silicon Macs a build waits 15 minutes and is dropped; dispatch it again.
+    if: ${{ !inputs.wait_for_build }}
     runs-on: macos-26
     timeout-minutes: 120
+    outputs:
+      uploaded: ${{ steps.upload.outputs.uploaded }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -211,6 +219,7 @@ jobs:
           if-no-files-found: warn
 
       - name: Upload to TestFlight
+        id: upload
         if: steps.secrets.outputs.signed == 'true'
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
@@ -237,8 +246,83 @@ jobs:
             -authenticationKeyPath "$ASC_KEY_PATH" \
             -authenticationKeyID "$ASC_KEY_ID" \
             -authenticationKeyIssuerID "$ASC_ISSUER_ID"
-          echo "::notice::Uploaded Meshtastic Perf build $GITHUB_RUN_NUMBER (${GITHUB_SHA:0:12}) to TestFlight."
+          echo "::notice::Uploaded Meshtastic Perf build $GITHUB_RUN_NUMBER (${GITHUB_SHA:0:12}) to App Store Connect."
+          echo "uploaded=true" >> "$GITHUB_OUTPUT"
 
       - name: Remove private key
         if: always()
         run: rm -f "$ASC_KEY_PATH"
+
+  processing:
+    # Waits on Linux for Apple to process the upload, as BoatPuck's TestFlight workflow does, so
+    # the Mac is let go as soon as the upload is done. Green means the build can be installed by
+    # the internal testers; red means Apple refused it or took over 25 minutes.
+    needs: testflight
+    if: ${{ always() && (inputs.wait_for_build || needs.testflight.outputs.uploaded == 'true') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Install the JWT library
+        run: python3 -m pip install --quiet 'pyjwt[crypto]==2.10.1'
+
+      - name: Wait for TestFlight processing
+        env:
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          BUILD_NUMBER: ${{ inputs.wait_for_build || github.run_number }}
+        shell: python3 {0}
+        run: |
+          import json, os, sys, time, urllib.error, urllib.parse, urllib.request
+          import jwt
+
+          def token():
+              now = int(time.time())
+              return jwt.encode({'iss': os.environ['ASC_ISSUER_ID'], 'iat': now, 'exp': now + 600,
+                                 'aud': 'appstoreconnect-v1'},
+                                os.environ['ASC_PRIVATE_KEY'], algorithm='ES256',
+                                headers={'kid': os.environ['ASC_KEY_ID'], 'typ': 'JWT'})
+
+          def get(path, **query):
+              url = 'https://api.appstoreconnect.apple.com' + path + '?' + urllib.parse.urlencode(query)
+              req = urllib.request.Request(url, headers={'Authorization': 'Bearer ' + token()})
+              try:
+                  with urllib.request.urlopen(req, timeout=30) as r:
+                      return json.load(r)
+              except urllib.error.HTTPError as e:
+                  if e.code == 429 or e.code >= 500:
+                      print(f'  App Store Connect HTTP {e.code}; asking again')
+                      return None
+                  print(f'::error::{path}: HTTP {e.code} {e.read()[:300]!r}')
+                  sys.exit(1)
+
+          number = os.environ['BUILD_NUMBER']
+          [app] = get('/v1/apps', **{'filter[bundleId]': os.environ['BUNDLE_ID_PREFIX'], 'fields[apps]': 'name'})['data']
+          ready = {'IN_BETA_TESTING', 'READY_FOR_BETA_TESTING'}
+          stuck = {'PROCESSING_EXCEPTION', 'MISSING_EXPORT_COMPLIANCE', 'EXPIRED'}
+          deadline, last = time.time() + 25 * 60, None
+          while time.time() < deadline:
+              found = get('/v1/builds', **{'filter[app]': app['id'], 'filter[version]': number, 'limit': '1',
+                                           'fields[builds]': 'version,processingState',
+                                           'include': 'buildBetaDetail', 'fields[buildBetaDetails]': 'internalBuildState'})
+              if found is not None:
+                  if found['data']:
+                      state = found['data'][0]['attributes']['processingState']
+                      beta = [d for d in found.get('included', []) if d['type'] == 'buildBetaDetails']
+                      internal = beta[0]['attributes'].get('internalBuildState') if beta else None
+                  else:
+                      state, internal = 'not listed yet', None
+                  now = (state, internal)
+                  if now != last:
+                      print(f"{time.strftime('%H:%M:%S', time.gmtime())} UTC build {number}: processing {state}, internal TestFlight {internal}")
+                      last = now
+                  if state in ('INVALID', 'FAILED') or internal in stuck:
+                      print(f'::error::Build {number}: processing {state}, internal TestFlight {internal}. App Store Connect shows why.')
+                      sys.exit(1)
+                  if state == 'VALID' and internal in ready:
+                      print(f'::notice::Meshtastic Perf build {number} is in TestFlight for the internal testers.')
+                      sys.exit(0)
+              time.sleep(20)
+          print(f'::error::Build {number} was not ready after 25 minutes (last: processing {last[0] if last else "?"}, internal {last[1] if last else "?"})')
+          sys.exit(1)
+
