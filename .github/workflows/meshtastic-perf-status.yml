@@ -1,9 +1,10 @@
 name: Meshtastic Perf TestFlight status
 
 # Where Karl's Meshtastic Perf builds are in App Store Connect: each recent build's processing
-# state and the TestFlight groups that can install it. Reads only. Runs on Linux, so it does
-# not wait for GitHub's Macs. The log is public: it prints build numbers, states and group
-# names, never keys, tester names or emails.
+# state and the TestFlight groups that can install it. It also registers any App ID the upload
+# needs that is missing (the widgets, Messages extension and Watch app each need one); nothing
+# else is changed. Runs on Linux, so it does not wait for GitHub's Macs. The log is public: it
+# prints build numbers, states, App IDs and group names, never keys, tester names or emails.
 
 on:
   # A push of this file runs it once, which also lets GitHub start it by hand: a workflow
@@ -57,6 +58,18 @@ jobs:
                       sys.exit(1)
                   return None
 
+          def post(path, body):
+              req = urllib.request.Request('https://api.appstoreconnect.apple.com' + path,
+                                           data=json.dumps({'data': body}).encode(), method='POST',
+                                           headers={'Authorization': 'Bearer ' + token,
+                                                    'Content-Type': 'application/json'})
+              try:
+                  with urllib.request.urlopen(req, timeout=30) as r:
+                      return json.load(r)['data']
+              except urllib.error.HTTPError as e:
+                  print(f'::error::POST {path}: HTTP {e.code} {e.read()[:400]!r}')
+                  return None
+
           apps = get('/v1/apps', **{'filter[bundleId]': os.environ['BUNDLE_ID'], 'fields[apps]': 'name,bundleId'})['data']
           if not apps:
               print(f"::error::No App Store Connect app for {os.environ['BUNDLE_ID']}")
@@ -90,29 +103,53 @@ jobs:
               print(f"  {a['name']}: {'internal' if a['isInternalGroup'] else 'external'}, "
                     f"{'all builds' if a.get('hasAccessToAllBuilds') else 'chosen builds only'}, {len(testers)} tester(s)")
 
-          # What the upload's signing will need. The archive is unsigned and export signs it, so
-          # export needs an App ID for the app and each thing inside it, and this key must be
-          # allowed to see certificates and profiles. Xcode registers missing App IDs itself;
-          # this shows whether it has, and what each one has turned on.
+          # What the upload's signing will need. The archive is unsigned and the upload signs it,
+          # so it needs an App ID for the app and each thing inside it, the widgets' with App Groups
+          # turned on (they share a group with the app). Register what is missing.
           prefix = os.environ['BUNDLE_ID']
-          print('App IDs:')
-          for ident in (prefix, prefix + '.Widgets', prefix + '.MessagesExtension', prefix + '.watchkitapp'):
+          wanted = [(prefix, None, ['APP_GROUPS']),
+                    (prefix + '.Widgets', 'Meshtastic Perf Widgets', ['APP_GROUPS']),
+                    (prefix + '.MessagesExtension', 'Meshtastic Perf Messages', []),
+                    (prefix + '.watchkitapp', 'Meshtastic Perf Watch', [])]
+
+          def find_id(ident):
               found = get('/v1/bundleIds', required=False,
                           **{'filter[identifier]': ident, 'include': 'bundleIdCapabilities',
                              'fields[bundleIds]': 'identifier,platform,bundleIdCapabilities',
                              'fields[bundleIdCapabilities]': 'capabilityType', 'limit': '20'})
               if found is None:
-                  break
+                  return None, None
               exact = [d for d in found['data'] if d['attributes']['identifier'] == ident]
               if not exact:
-                  print(f'  {ident}: not registered yet')
-                  continue
-              caps = sorted({c['attributes']['capabilityType'] for c in found.get('included', [])
-                             if c['type'] == 'bundleIdCapabilities'
-                             and c['id'] in {r['id'] for r in (exact[0].get('relationships', {})
-                                                               .get('bundleIdCapabilities', {}).get('data') or [])}})
-              print(f"  {ident}: registered ({exact[0]['attributes']['platform']}); "
-                    f"turned on: {', '.join(caps) or 'nothing extra'}")
+                  return False, set()
+              mine = {r['id'] for r in (exact[0].get('relationships', {}).get('bundleIdCapabilities', {}).get('data') or [])}
+              caps = {c['attributes']['capabilityType'] for c in found.get('included', [])
+                      if c['type'] == 'bundleIdCapabilities' and c['id'] in mine}
+              return exact[0], caps
+
+          print('App IDs:')
+          for ident, name, need in wanted:
+              bundle, caps = find_id(ident)
+              if bundle is None:
+                  break
+              if bundle is False:
+                  if name is None:
+                      print(f'::error::{ident} is not registered: register it in the developer portal')
+                      continue
+                  bundle = post('/v1/bundleIds', {'type': 'bundleIds',
+                                                  'attributes': {'identifier': ident, 'name': name, 'platform': 'IOS'}})
+                  if bundle is None:
+                      continue
+                  print(f'  {ident}: registered now, as "{name}"')
+              for cap in sorted(set(need) - caps):
+                  if post('/v1/bundleIdCapabilities', {'type': 'bundleIdCapabilities',
+                                                       'attributes': {'capabilityType': cap},
+                                                       'relationships': {'bundleId': {'data': {'type': 'bundleIds', 'id': bundle['id']}}}}):
+                      print(f'  {ident}: turned on {cap} now')
+              bundle, caps = find_id(ident)
+              if bundle:
+                  print(f"  {ident}: registered ({bundle['attributes']['platform']}); "
+                        f"turned on: {', '.join(sorted(caps)) or 'nothing extra'}")
 
           certs = get('/v1/certificates', required=False,
                       **{'fields[certificates]': 'certificateType', 'limit': '200'})
