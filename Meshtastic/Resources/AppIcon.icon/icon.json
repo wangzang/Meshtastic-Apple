@@ -1,6 +1,6 @@
 {
   "fill" : {
-    "automatic-gradient" : "extended-srgb:0.20392,0.78039,0.34902,1.00000"
+    "automatic-gradient" : "extended-srgb:1.00000,0.62353,0.10980,1.00000"
   },
   "groups" : [
     {
@@ -15,7 +15,7 @@
             {
               "appearance" : "dark",
               "value" : {
-                "automatic-gradient" : "display-p3:0.51705,0.94704,0.59696,1.00000"
+                "automatic-gradient" : "display-p3:1.00000,0.72000,0.38000,1.00000"
               }
             },
             {
@@ -164,7 +164,7 @@
         "scale" : 1,
         "translation-in-points" : [
           -3.6015625,
-          -31.94921875
+          -70
         ]
       },
       "shadow" : {
@@ -173,6 +173,43 @@
       },
       "translucency" : {
         "enabled" : true,
+        "value" : 0.5
+      }
+    },
+    {
+      "layers" : [
+        {
+          "fill-specializations" : [
+            {
+              "value" : {
+                "automatic-gradient" : "extended-gray:0.00000,1.00000"
+              }
+            },
+            {
+              "appearance" : "dark",
+              "value" : {
+                "automatic-gradient" : "display-p3:1.00000,0.72000,0.38000,1.00000"
+              }
+            },
+            {
+              "appearance" : "tinted",
+              "value" : {
+                "automatic-gradient" : "extended-gray:1.00000,1.00000"
+              }
+            }
+          ],
+          "glass" : false,
+          "hidden" : false,
+          "image-name" : "PERF.svg",
+          "name" : "PERF"
+        }
+      ],
+      "shadow" : {
+        "kind" : "neutral",
+        "opacity" : 0.5
+      },
+      "translucency" : {
+        "enabled" : false,
         "value" : 0.5
       }
     }
