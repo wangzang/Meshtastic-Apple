@@ -17,6 +17,14 @@ on:
         description: Only wait for this already-uploaded build number to be ready in TestFlight (no Mac)
         required: false
         default: ''
+      runner:
+        description: Mac to build on (macos-26-intel when GitHub is short of Apple-silicon Macs)
+        required: false
+        default: macos-26
+        type: choice
+        options:
+          - macos-26
+          - macos-26-intel
 
 concurrency:
   # A build that has a Mac finishes: on December 15 a push cancelled one 14 minutes into its
@@ -34,11 +42,12 @@ env:
 
 jobs:
   testflight:
-    # Apple silicon only. GitHub's Intel Macs (macos-15-intel) have Xcode 26.3 at most, and
-    # mvt-tools needs Swift 6.3 (Xcode 26.4): tried December 15, 2026. When GitHub is short
-    # of Apple-silicon Macs a build waits 15 minutes and is dropped; dispatch it again.
+    # Apple silicon by default. When GitHub is short of Apple-silicon Macs a build waits about
+    # 15 minutes and is dropped (December 16: six tries); dispatch it with runner macos-26-intel,
+    # GitHub's free Intel Mac on macOS 26 with Xcode 26.4.1 and later. macos-15-intel won't do:
+    # Xcode 26.4 needs macOS 26.2, and mvt-tools needs Swift 6.3 (Xcode 26.4).
     if: ${{ !inputs.wait_for_build }}
-    runs-on: macos-26
+    runs-on: ${{ inputs.runner || 'macos-26' }}
     timeout-minutes: 120
     outputs:
       uploaded: ${{ steps.upload.outputs.uploaded }}
