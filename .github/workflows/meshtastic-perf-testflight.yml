@@ -25,6 +25,14 @@ on:
         options:
           - macos-26-intel
           - macos-26
+      compile_cache:
+        description: Xcode's compilation cache (off if it ever breaks a build)
+        required: false
+        default: 'on'
+        type: choice
+        options:
+          - 'on'
+          - 'off'
 
 concurrency:
   # A build that has a Mac finishes: on December 15 a push cancelled one 14 minutes into its
@@ -70,6 +78,7 @@ jobs:
           done
 
       - name: Select Xcode
+        id: xcode
         # 26.4.1 is what upstream's own unit-test workflow uses; on a Mac without it, the
         # newest Xcode 26 there (it needs 26.4 or later).
         run: |
@@ -83,6 +92,7 @@ jobs:
           fi
           sudo xcode-select -s "$xcode/Contents/Developer"
           xcodebuild -version
+          echo "build=$(xcodebuild -version | awk '/Build version/ {print $3}')" >> "$GITHUB_OUTPUT"
           echo "::notice::Building on $(uname -m) with $(basename "$xcode")"
 
       - name: Signing settings for Karl's team
@@ -146,14 +156,32 @@ jobs:
           done
           exit 1
 
+      - name: Restore Xcode's compilation cache
+        # Xcode 26 can reuse compiler output whose inputs haven't changed, so a build only
+        # recompiles what changed. GitHub keeps the cache for the repo; each build Mac starts empty.
+        # Kept apart per Mac type and Xcode build, since compilers differ. Added December 16.
+        if: ${{ inputs.compile_cache != 'off' }}
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/xcode-cas
+          key: xcode-cas-${{ runner.os }}-${{ runner.arch }}-${{ steps.xcode.outputs.build }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            xcode-cas-${{ runner.os }}-${{ runner.arch }}-${{ steps.xcode.outputs.build }}-
+
       - name: Archive (unsigned)
         # Unsigned, as BoatPuck's TestFlight builds on this team do: in September a signed
         # archive there tried to make an Apple Development certificate after the team had hit
         # its limit. The real signing happens once, at upload. Without the App Store Connect
         # secrets this is where the build stops: it still says whether the code compiles.
+        env:
+          COMPILE_CACHE: ${{ inputs.compile_cache }}
         run: |
           set -o pipefail
           archive="$RUNNER_TEMP/MeshtasticPerf.xcarchive"
+          cache=()
+          if [ "$COMPILE_CACHE" != off ]; then
+            cache=(COMPILATION_CACHE_ENABLE_CACHING=YES "COMPILATION_CACHE_CAS_PATH=$RUNNER_TEMP/xcode-cas" COMPILATION_CACHE_LIMIT_SIZE=4G)
+          fi
           xcodebuild archive \
             -workspace Meshtastic.xcworkspace \
             -scheme Meshtastic \
@@ -167,6 +195,7 @@ jobs:
             CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" \
             MESHTASTIC_PERF_SOURCE_COMMIT="${GITHUB_SHA:0:12}" \
             MESHTASTIC_PERF_SOURCE_BRANCH="$GITHUB_REF_NAME" \
+            "${cache[@]}" \
             2>&1 | tee "$RUNNER_TEMP/xcodebuild.log" | grep -E "error:|warning: .*PhonePerf|ARCHIVE (SUCCEEDED|FAILED)|\*\* " || true
           grep -q "ARCHIVE SUCCEEDED" "$RUNNER_TEMP/xcodebuild.log" || {
             echo "── errors, with the lines after each ──"; grep -E -A6 "error:" "$RUNNER_TEMP/xcodebuild.log" | head -150; exit 1; }
@@ -183,6 +212,24 @@ jobs:
             echo "  $(basename "$b"): $(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$b/Info.plist") $got"
             [ "$got" = "$want" ] || { echo "::error::$(basename "$b") is $got, the app is $want"; exit 1; }
           done
+
+      - name: How much the compilation cache did
+        id: cas
+        if: ${{ !cancelled() && inputs.compile_cache != 'off' }}
+        run: |
+          grep -i -E 'cacheable|compilation cache' "$RUNNER_TEMP/xcodebuild.log" | tail -5 || true
+          if [ -n "$(ls -A "$RUNNER_TEMP/xcode-cas" 2>/dev/null)" ]; then
+            du -sh "$RUNNER_TEMP/xcode-cas"; echo "store=yes" >> "$GITHUB_OUTPUT"
+          else
+            echo "No cache store"
+          fi
+
+      - name: Save Xcode's compilation cache
+        if: ${{ !cancelled() && steps.cas.outputs.store == 'yes' }}
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/xcode-cas
+          key: xcode-cas-${{ runner.os }}-${{ runner.arch }}-${{ steps.xcode.outputs.build }}-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Carry each bundle's entitlements into the upload
         # Export signs with the entitlements it finds on each bundle, and an unsigned archive has
