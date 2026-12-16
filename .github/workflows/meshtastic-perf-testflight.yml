@@ -58,6 +58,16 @@ jobs:
           submodules: recursive
           persist-credentials: false
 
+      - name: Keep SwiftLint out of the build
+        # The project's lint script runs swiftlint when it finds one, and Xcode's script sandbox
+        # then blocks it from reading the repo: 545 errors and a failed archive on the Intel Mac
+        # (build 23, December 16), which has swiftlint in /usr/local/bin. The Apple-silicon Mac
+        # has none. Linting isn't what this build is for.
+        run: |
+          for f in $(which -a swiftlint 2>/dev/null | sort -u); do
+            sudo mv "$f" "$f.off" && echo "Hid $f"
+          done
+
       - name: Select Xcode
         # 26.4.1 is what upstream's own unit-test workflow uses; on a Mac without it, the
         # newest Xcode 26 there (it needs 26.4 or later).
