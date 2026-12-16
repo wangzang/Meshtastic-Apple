@@ -36,7 +36,7 @@ class MeshtasticAppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificat
 		WidgetDataBroker.shared.start()
 		MeshLiveActivityManager.shared.start()
 		let locationsHandler = LocationsHandler.shared
-		MeshtasticPerf.launched(inBackground: application.applicationState == .background)
+		MeshtasticPerf.launched(options: launchOptions)
 		locationsHandler.startLocationUpdates(perfReason: "launch")
 		// If a background activity session was previously active, reinstantiate it after the background launch.
 		if locationsHandler.backgroundActivity {

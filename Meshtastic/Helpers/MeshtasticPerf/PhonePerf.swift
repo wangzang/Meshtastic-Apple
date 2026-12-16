@@ -448,9 +448,9 @@ final class PhonePerfMeter: NSObject, ObservableObject {
         locationSettings = read
     }
 
-    /// A launch: whether iOS started the app in the background, and the settings it runs with.
-    func locationLaunch(background: Bool) {
-        locationLog.note("launch", background ? "in the background" : "in the foreground", now: Date().timeIntervalSince1970)
+    /// A launch: why iOS started the app (its launch options), and the settings it runs with.
+    func locationLaunch(reason: String) {
+        locationLog.note("launch", reason, now: Date().timeIntervalSince1970)
         noteLocationSettings()
         saveLocationLog(force: true)
     }

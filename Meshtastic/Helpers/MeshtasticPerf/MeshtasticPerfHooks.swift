@@ -1,5 +1,6 @@
 import Foundation
 import CoreLocation
+import UIKit
 
 // Meshtastic Perf (perf branch only): which build sent a report, and the app's hooks into the meter.
 
@@ -38,11 +39,23 @@ enum MeshtasticPerf {
 		meter.attachLocationSettings { locationSettings() }
 	}
 
-	/// Called from application(_:didFinishLaunchingWithOptions:) before location starts.
-	@MainActor static func launched(inBackground: Bool) {
+	/// Called from application(_:didFinishLaunchingWithOptions:) before location starts. iOS's
+	/// launch options say why it started the app: a location event, a Bluetooth restore, a
+	/// notification. None: opened, or started ahead of time by iOS (prewarming); a foreground
+	/// event right after says which. (applicationState can't tell: a SwiftUI app is still in the
+	/// background state here even when opened.)
+	@MainActor static func launched(options: [UIApplication.LaunchOptionsKey: Any]?) {
 		let meter = PhonePerfMeter.shared
 		meter.attachLocationSettings { locationSettings() }
-		meter.locationLaunch(background: inBackground)
+		let keys = (options ?? [:]).keys.map { key -> String in
+			switch key {
+			case .location: return "location"
+			case .bluetoothCentrals: return "bluetooth"
+			case .remoteNotification: return "notification"
+			default: return key.rawValue.replacingOccurrences(of: "UIApplicationLaunchOptions", with: "")
+			}
+		}.sorted()
+		meter.locationLaunch(reason: keys.isEmpty ? "no reason given" : keys.joined(separator: ", "))
 	}
 
 	/// The location settings as the meter records them: Share Location and its interval, the
