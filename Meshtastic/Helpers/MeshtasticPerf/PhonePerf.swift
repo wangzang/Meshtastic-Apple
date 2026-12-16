@@ -527,11 +527,30 @@ final class PhonePerfMeter: NSObject, ObservableObject {
     /// battery inputs (time in the foreground and background, CPU time, location time).
     func startMetricKit() {
         MXMetricManager.shared.add(self)
+        // What iOS delivered before, in case the run it went to was killed or updated before
+        // its report closed. Payloads already reported are skipped in received.
+        didReceive(MXMetricManager.shared.pastPayloads)
+        didReceive(MXMetricManager.shared.pastDiagnosticPayloads)
     }
 
+    private static let metricKitSeenKey = "MeshtasticPerf.perf.metricKitSeen"
+
+    /// Each payload goes into a report at once: the outbox is on disk, this meter's memory isn't,
+    /// and iOS delivers a payload only once (a day's battery numbers were lost to an app update).
     fileprivate func received(_ entries: [PhonePerfMetricKit]) {
-        metricKit = Array((metricKit + entries).suffix(4))
+        var seen = defaults.stringArray(forKey: Self.metricKitSeenKey) ?? []
+        let fresh = entries.filter { !seen.contains($0.seenKey) }
+        guard !fresh.isEmpty else { return }
+        seen = Array((seen + fresh.map(\.seenKey)).suffix(40))
+        defaults.set(seen, forKey: Self.metricKitSeenKey)
+        metricKit = Array((metricKit + fresh).suffix(4))
+        closeReport(force: false)
     }
+}
+
+private extension PhonePerfMetricKit {
+    /// Which payload an entry came from: its time span.
+    var seenKey: String { "\(fromUTC ?? "?") \(toUTC ?? "?")" }
 }
 
 extension PhonePerfMeter: MXMetricManagerSubscriber {
