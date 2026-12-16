@@ -25,6 +25,14 @@ on:
         options:
           - macos-26-intel
           - macos-26
+      upload:
+        description: Upload to TestFlight (no = build only, the phone isn't updated)
+        required: false
+        default: 'yes'
+        type: choice
+        options:
+          - 'yes'
+          - 'no'
       compile_cache:
         description: Xcode's compilation cache (off if it ever breaks a build)
         required: false
@@ -115,8 +123,12 @@ jobs:
           ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          UPLOAD: ${{ inputs.upload }}
         run: |
-          if [ -n "$ASC_PRIVATE_KEY" ] && [ -n "$ASC_KEY_ID" ] && [ -n "$ASC_ISSUER_ID" ]; then
+          if [ "$UPLOAD" = no ]; then
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Build only, as asked: no TestFlight upload."
+          elif [ -n "$ASC_PRIVATE_KEY" ] && [ -n "$ASC_KEY_ID" ] && [ -n "$ASC_ISSUER_ID" ]; then
             echo "signed=true" >> "$GITHUB_OUTPUT"
           else
             echo "signed=false" >> "$GITHUB_OUTPUT"
