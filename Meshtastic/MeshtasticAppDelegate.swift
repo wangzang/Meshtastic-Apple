@@ -36,7 +36,8 @@ class MeshtasticAppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificat
 		WidgetDataBroker.shared.start()
 		MeshLiveActivityManager.shared.start()
 		let locationsHandler = LocationsHandler.shared
-		locationsHandler.startLocationUpdates()
+		MeshtasticPerf.launched(inBackground: application.applicationState == .background)
+		locationsHandler.startLocationUpdates(perfReason: "launch")
 		// If a background activity session was previously active, reinstantiate it after the background launch.
 		if locationsHandler.backgroundActivity {
 			locationsHandler.backgroundActivity = true
@@ -57,6 +58,12 @@ class MeshtasticAppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificat
 		#endif
 		#endif
 		return true
+	}
+
+	/// Meshtastic Perf only: iOS says goodbye to a running app it is about to end (swiped away
+	/// while running in the background); the location log records it.
+	func applicationWillTerminate(_ application: UIApplication) {
+		MainActor.assumeIsolated { PhonePerfMeter.shared.appTerminating() }
 	}
 
 	// MARK: - SiriKit Intent Handling

@@ -17,18 +17,32 @@ extension AccessoryManager {
 
 	func initializeLocationProvider() {
 		self.locationTask = Task {
+			// Meshtastic Perf: each run of this timer, and how it ends, go to the location counters.
+			PerfLocation.event("sender_start", "every \(Self.locationProviderSleepSeconds(configuredInterval: UserDefaults.provideLocationInterval)) s")
 			repeat {
 				let sleepSeconds = Self.locationProviderSleepSeconds(configuredInterval: UserDefaults.provideLocationInterval)
 				try? await Task.sleep(for: .seconds(sleepSeconds)) // Throws if task is cancelled
 
 				guard let fromNodeNum = activeConnection?.device.num else {
+					PerfLocation.event("sender_end", "no radio")
 					return
 				}
 
 				if UserDefaults.provideLocation {
-					_ = try await sendPosition(channel: 0, destNum: fromNodeNum, wantResponse: false)
+					do {
+						_ = try await sendPosition(channel: 0, destNum: fromNodeNum, wantResponse: false)
+						PerfLocation.send("sent")
+					} catch {
+						// As before, an error ends the timer until the next connection.
+						PerfLocation.send(LocationsHandler.shared.locationsArray.isEmpty ? "no_fix" : "failed")
+						PerfLocation.event("sender_end", "after a failed send")
+						throw error
+					}
+				} else {
+					PerfLocation.send("off")
 				}
 			} while !Task.isCancelled
+			PerfLocation.event("sender_end", "cancelled")
 		}
 	}
 

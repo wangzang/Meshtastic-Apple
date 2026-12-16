@@ -23,7 +23,10 @@ import OSLog
 	@Published var isStationary = false
 	@Published var count = 0
 	@Published var isRecording = false {
-		didSet { updateAccuracyForRecordingState() }
+		didSet {
+			updateAccuracyForRecordingState()
+			PerfLocation.event("recording", isRecording ? "on, best accuracy" : "off")
+		}
 	}
 	@Published var isRecordingPaused = false
 	@Published var recordingStarted: Date?
@@ -43,6 +46,7 @@ import OSLog
 			// Invalidate or create the background activity session based on the new value.
 			backgroundActivity ? self.background = CLBackgroundActivitySession() : self.background?.invalidate()
 			UserDefaults.standard.set(backgroundActivity, forKey: "BGActivitySessionStarted")
+			PerfLocation.event("bg_session", backgroundActivity ? "on" : "off")
 		}
 	}
 
@@ -128,6 +132,7 @@ import OSLog
 	/// Delegate method called when the location authorization status changes.
 	/// - Parameter manager: The CLLocationManager instance.
 	func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+		PerfLocation.event("auth_changed", "status \(manager.authorizationStatus.rawValue)")
 		// Ensure the continuation exists before attempting to resume it.
 		// If it's nil, it means either no request was pending or it was already resumed (e.g., by the timeout).
 		guard let continuation = permissionContinuation else {
@@ -169,17 +174,20 @@ import OSLog
 		#endif
 	}
 
-	func startLocationUpdates() {
+	/// `perfReason`: Meshtastic Perf only, who asked (launch, compass).
+	func startLocationUpdates(perfReason: String = "other") {
 		let status = self.manager.authorizationStatus
 		// Guard against starting updates without proper authorization.
 		guard status.allowsLocationUse else {
 			Logger.services.warning("📍 [App] Cannot start location updates: insufficient authorization status: \(status.rawValue)")
+			PerfLocation.event("start_refused", "\(perfReason), status \(status.rawValue)")
 			return
 		}
 		guard !locationDeliveryStarted else { return }
 		Logger.services.info("📍 [App] Starting location updates")
 		updatesStarted = true
 		beginLocationDelivery()
+		PerfLocation.started(true, reason: perfReason)
 	}
 
 	func beginLocationDelivery() {
@@ -229,7 +237,10 @@ import OSLog
 
 	func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
 		Task { @MainActor in
-			guard self.updatesStarted else { return }
+			guard self.updatesStarted else {
+				for location in locations { PerfLocation.fix(accuracy: location.horizontalAccuracy, dropped: "stopped") }
+				return
+			}
 			for location in locations {
 				self.recordLocation(location, isStationary: false)
 			}
@@ -242,6 +253,20 @@ import OSLog
 		self.updatesStarted = false
 		self.locationDeliveryStarted = false
 		self.manager.stopUpdatingLocation()
+		PerfLocation.started(false)
+	}
+
+	// Meshtastic Perf only: what iOS does with the updates, for the location counters.
+	func locationManagerDidPauseLocationUpdates(_ manager: CLLocationManager) {
+		PerfLocation.paused(true)
+	}
+
+	func locationManagerDidResumeLocationUpdates(_ manager: CLLocationManager) {
+		PerfLocation.paused(false)
+	}
+
+	func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
+		PerfLocation.event("error", "code \((error as NSError).code)")
 	}
 
 	private func recordLocation(_ location: CLLocation, isStationary: Bool) {
@@ -275,15 +300,18 @@ import OSLog
 			let age = -location.timestamp.timeIntervalSinceNow
 			if age > 10 {
 				Logger.services.info("📍 [App] Smart Position - Bad Location: Too Old \(age, privacy: .public) seconds ago \(location, privacy: .private(mask: .none))")
+				PerfLocation.fix(accuracy: location.horizontalAccuracy, dropped: "age")
 				return false
 			}
 			if location.horizontalAccuracy < 0 {
 				Logger.services.info("📍 [App] Smart Position - Bad Location: Horizontal Accuracy: \(location.horizontalAccuracy) \(location, privacy: .private(mask: .none))")
+				PerfLocation.fix(accuracy: location.horizontalAccuracy, dropped: "invalid")
 				return false
 			}
 			// Consider adjusting this threshold based on your needs. 5 meters is quite strict.
 			if location.horizontalAccuracy > 5 {
 				Logger.services.info("📍 [App] Smart Position - Bad Location: Horizontal Accuracy: \(location.horizontalAccuracy) \(location, privacy: .private(mask: .none))")
+				PerfLocation.fix(accuracy: location.horizontalAccuracy, dropped: "accuracy")
 				return false
 			}
 		}
@@ -301,6 +329,7 @@ import OSLog
 			// If not recording, only keep the latest location.
 			locationsArray = [location]
 		}
+		PerfLocation.fix(accuracy: location.horizontalAccuracy)
 		return true
 	}
 	// Default location (Apple Park) used as a fallback.

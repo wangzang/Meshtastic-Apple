@@ -118,13 +118,15 @@ struct PhonePerfReport: Codable, Equatable {
     var toUTC: String
     var pages: [PhonePerfPage]
     var metrickit: [PhonePerfMetricKit]?
+    /// Meshtastic Perf: what location did since the last report (no positions).
+    var location: PhonePerfLocation?
 
     static let schemaName = "boatpuck-phone-perf"
     /// The server refuses bodies over 60 KB; stay clear of it.
     static let maxBytes = 56 * 1024
 
     enum CodingKeys: String, CodingKey {
-        case schema, v, id, install, app, device, pages, metrickit
+        case schema, v, id, install, app, device, pages, metrickit, location
         case fromUTC = "from_utc", toUTC = "to_utc"
     }
 
@@ -147,6 +149,11 @@ struct PhonePerfReport: Codable, Equatable {
         if data.count <= limit { return data }
         copy.metrickit = copy.metrickit?.map { var m = $0; m.hangStacks = nil; return m }
         data = try copy.encoded()
+        if data.count > limit, var location = copy.location {
+            location.keepNewest(events: 40, slots: 96)
+            copy.location = location
+            data = try copy.encoded()
+        }
         copy.pages.sort { $0.scrollSeconds > $1.scrollSeconds }
         while data.count > limit, !copy.pages.isEmpty {
             copy.pages.removeLast()
@@ -166,6 +173,295 @@ struct PhonePerfReport: Codable, Equatable {
         let alphabet = Array("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-")
         return String((0..<16).map { _ in alphabet[Int.random(in: 0..<alphabet.count)] })
     }
+}
+
+/// Meshtastic Perf only: what the app's location updates did between two reports. Times in
+/// seconds, no positions: when updates started and stopped and why, how many fixes iOS delivered
+/// and how accurate they were, how many the app kept, and what it sent to the radio. `slots` cut
+/// the window into 15 minutes (UTC) so a day shows when it happened.
+struct PhonePerfLocation: Codable, Equatable {
+    struct Slot: Codable, Equatable {
+        /// Start of the 15 minutes, UTC.
+        var t: String
+        var foregroundSeconds = 0.0
+        var backgroundSeconds = 0.0
+        var locationSeconds = 0.0
+        var fixes = 0
+        var kept = 0
+        var sent = 0
+
+        init(t: String) { self.t = t }
+
+        enum CodingKeys: String, CodingKey {
+            case t, fixes, kept, sent
+            case foregroundSeconds = "fg_s", backgroundSeconds = "bg_s", locationSeconds = "loc_s"
+        }
+    }
+
+    /// Something that happened: `e` a name (launch, start, stop, background, ...), `d` a few words.
+    struct Event: Codable, Equatable {
+        var t: String
+        var e: String
+        var d: String?
+    }
+
+    var fromUTC: String
+    var toUTC: String
+    /// The app running in the foreground, and awake in the background.
+    var foregroundSeconds = 0.0
+    var backgroundSeconds = 0.0
+    /// Location updates on while the app ran, by where the app was.
+    var locationForegroundSeconds = 0.0
+    var locationBackgroundSeconds = 0.0
+    /// Silences too long for an awake app: iOS had suspended it.
+    var asleepSeconds = 0.0
+    var fixesForeground = 0
+    var fixesBackground = 0
+    var kept = 0
+    /// Fixes the app threw away, by reason: accuracy (worse than Accurate Locations Only's 5 m),
+    /// age (older than 10 s), invalid, stopped (arrived after updates were stopped).
+    var dropped: [String: Int] = [:]
+    /// Delivered fixes by horizontal accuracy: le5, le20, le65, le200, gt200, none.
+    var accuracy: [String: Int] = [:]
+    /// Share Location's timer: sent, no_fix (nothing to send), failed, off (Share Location off).
+    var sends: [String: Int] = [:]
+    var slots: [Slot] = []
+    var events: [Event] = []
+    var droppedSlots = 0
+    var droppedEvents = 0
+
+    init(fromUTC: String, toUTC: String) {
+        self.fromUTC = fromUTC; self.toUTC = toUTC
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case kept, dropped, accuracy, sends, slots, events
+        case fromUTC = "from_utc", toUTC = "to_utc"
+        case foregroundSeconds = "fg_s", backgroundSeconds = "bg_s"
+        case locationForegroundSeconds = "loc_fg_s", locationBackgroundSeconds = "loc_bg_s", asleepSeconds = "asleep_s"
+        case fixesForeground = "fixes_fg", fixesBackground = "fixes_bg"
+        case droppedSlots = "dropped_slots", droppedEvents = "dropped_events"
+    }
+
+    var fixes: Int { fixesForeground + fixesBackground }
+
+    /// Only the newest events and slots, for a report that would not fit otherwise.
+    mutating func keepNewest(events: Int, slots: Int) {
+        if self.events.count > events {
+            droppedEvents += self.events.count - events
+            self.events.removeFirst(self.events.count - events)
+        }
+        if self.slots.count > slots {
+            droppedSlots += self.slots.count - slots
+            self.slots.removeFirst(self.slots.count - slots)
+        }
+    }
+}
+
+/// Meshtastic Perf only: the running account behind PhonePerfLocation. The meter feeds it from the
+/// app's location code and keeps it in a file, so what happened before the app was killed goes out
+/// with the next report. Times are seconds since 1970. Not thread-safe; the meter drives it from
+/// the main thread.
+struct PhonePerfLocationLog: Codable, Equatable {
+    static let slotSeconds = 900.0
+    static let slotsKept = 192
+    static let eventsKept = 200
+    /// The meter marks the time at least this often while the app runs.
+    static let heartbeat = 60.0
+    /// A longer silence means iOS suspended the app: only one heartbeat of it counts as running.
+    static let maxSilence = 180.0
+    /// A window with something in it goes into a report once it is this old.
+    static let reportAfter = 30 * 60.0
+
+    private(set) var window: PhonePerfLocation
+    private(set) var windowStart: Double
+    /// Location updates started (by the app) and paused (by iOS).
+    private(set) var started = false
+    private(set) var paused = false
+    private(set) var foreground = false
+    private(set) var markedAt: Double
+    /// When this process last marked the time; after a relaunch, the last sign of the run before.
+    private(set) var lastSeen: Double
+    /// The run said goodbye (applicationWillTerminate).
+    private(set) var goodbye = false
+
+    init(now: Double) {
+        window = PhonePerfLocation(fromUTC: Self.utc(now), toUTC: Self.utc(now))
+        windowStart = now; markedAt = now; lastSeen = now
+    }
+
+    var on: Bool { started && !paused }
+
+    var hasData: Bool {
+        !window.events.isEmpty || window.fixes > 0 || !window.sends.isEmpty
+            || window.locationForegroundSeconds + window.locationBackgroundSeconds > 0
+    }
+
+    func isDue(now: Double) -> Bool { hasData && now - windowStart >= Self.reportAfter }
+
+    /// Count the time since the last mark under the current state. A silence longer than
+    /// `maxSilence` was a suspension: one heartbeat of it counts, the rest is asleep.
+    mutating func mark(now: Double) {
+        let gap = now - markedAt
+        if gap > 0 {
+            let counted = gap > Self.maxSilence ? Self.heartbeat : gap
+            account(from: markedAt, seconds: counted)
+            if gap > Self.maxSilence {
+                window.asleepSeconds += gap - counted
+                event("asleep", Self.span(gap - counted), at: markedAt + counted)
+            }
+        }
+        // A time before the last mark (a late hop to the main thread, or the clock set back) counts nothing.
+        markedAt = max(markedAt, now)
+        lastSeen = markedAt
+    }
+
+    mutating func note(_ name: String, _ detail: String? = nil, now: Double) {
+        mark(now: now)
+        event(name, detail, at: now)
+    }
+
+    mutating func setStarted(_ value: Bool, reason: String? = nil, now: Double) {
+        mark(now: now)
+        started = value
+        if value { paused = false }
+        event(value ? "start" : "stop", reason, at: now)
+    }
+
+    mutating func setPaused(_ value: Bool, now: Double) {
+        mark(now: now)
+        paused = value
+        event(value ? "paused" : "resumed", nil, at: now)
+    }
+
+    mutating func setForeground(_ value: Bool, now: Double) {
+        guard value != foreground else { return }
+        mark(now: now)
+        foreground = value
+        event(value ? "foreground" : "background", nil, at: now)
+    }
+
+    /// iOS delivered a fix; `dropped` is why the app threw it away, nil when kept.
+    mutating func fix(accuracy: Double, dropped: String?, now: Double) {
+        mark(now: now)
+        if foreground { window.fixesForeground += 1 } else { window.fixesBackground += 1 }
+        window.accuracy[Self.accuracyBucket(accuracy), default: 0] += 1
+        let i = slotIndex(at: markedAt)
+        window.slots[i].fixes += 1
+        if let dropped {
+            window.dropped[dropped, default: 0] += 1
+        } else {
+            window.kept += 1
+            window.slots[i].kept += 1
+        }
+    }
+
+    /// Share Location's timer ran: sent, no_fix, failed or off.
+    mutating func send(_ outcome: String, now: Double) {
+        mark(now: now)
+        window.sends[outcome, default: 0] += 1
+        if outcome == "sent" { window.slots[slotIndex(at: markedAt)].sent += 1 }
+    }
+
+    mutating func terminating(now: Double) {
+        note("terminate", now: now)
+        goodbye = true
+    }
+
+    /// A new launch found this log on disk. The run before was last seen at `lastSeen`; nothing
+    /// after that is known, so nothing more is counted for it.
+    mutating func relaunched(now: Double) {
+        event("ended", goodbye ? "after terminate" : "no goodbye", at: lastSeen)
+        started = false; paused = false; foreground = false; goodbye = false
+        markedAt = now; lastSeen = now
+    }
+
+    /// The window so far, rounded for a report, and a fresh one from `now`.
+    mutating func close(now: Double) -> PhonePerfLocation {
+        mark(now: now)
+        var out = window
+        out.toUTC = Self.utc(now)
+        func r(_ x: Double) -> Double { (x * 10).rounded() / 10 }
+        out.foregroundSeconds = r(out.foregroundSeconds); out.backgroundSeconds = r(out.backgroundSeconds)
+        out.locationForegroundSeconds = r(out.locationForegroundSeconds)
+        out.locationBackgroundSeconds = r(out.locationBackgroundSeconds)
+        out.asleepSeconds = r(out.asleepSeconds)
+        out.slots = out.slots.map { slot in
+            var s = slot
+            s.foregroundSeconds = r(s.foregroundSeconds); s.backgroundSeconds = r(s.backgroundSeconds)
+            s.locationSeconds = r(s.locationSeconds)
+            return s
+        }
+        window = PhonePerfLocation(fromUTC: Self.utc(now), toUTC: Self.utc(now))
+        windowStart = now
+        return out
+    }
+
+    private mutating func account(from start: Double, seconds: Double) {
+        var t = start
+        var left = seconds
+        while left > 0.0005 {
+            let slotStart = (t / Self.slotSeconds).rounded(.down) * Self.slotSeconds
+            let piece = min(left, slotStart + Self.slotSeconds - t)
+            let i = slotIndex(at: t)
+            if foreground {
+                window.slots[i].foregroundSeconds += piece
+                window.foregroundSeconds += piece
+                if on { window.locationForegroundSeconds += piece }
+            } else {
+                window.slots[i].backgroundSeconds += piece
+                window.backgroundSeconds += piece
+                if on { window.locationBackgroundSeconds += piece }
+            }
+            if on { window.slots[i].locationSeconds += piece }
+            t += piece
+            left -= piece
+        }
+    }
+
+    private mutating func slotIndex(at time: Double) -> Int {
+        let t = Self.utc((time / Self.slotSeconds).rounded(.down) * Self.slotSeconds)
+        if let last = window.slots.indices.last, window.slots[last].t == t { return last }
+        window.slots.append(PhonePerfLocation.Slot(t: t))
+        if window.slots.count > Self.slotsKept {
+            window.droppedSlots += window.slots.count - Self.slotsKept
+            window.slots.removeFirst(window.slots.count - Self.slotsKept)
+        }
+        return window.slots.count - 1
+    }
+
+    private mutating func event(_ name: String, _ detail: String?, at time: Double) {
+        window.events.append(PhonePerfLocation.Event(t: Self.utc(time), e: name, d: detail.flatMap(Self.words)))
+        if window.events.count > Self.eventsKept {
+            window.droppedEvents += window.events.count - Self.eventsKept
+            window.events.removeFirst(window.events.count - Self.eventsKept)
+        }
+    }
+
+    static func accuracyBucket(_ meters: Double) -> String {
+        if meters < 0 || meters.isNaN { return "none" }
+        if meters <= 5 { return "le5" }
+        if meters <= 20 { return "le20" }
+        if meters <= 65 { return "le65" }
+        if meters <= 200 { return "le200" }
+        return "gt200"
+    }
+
+    /// A detail the server keeps: letters, digits, space and . _ , ( ) + / -, at most 48.
+    static func words(_ text: String) -> String? {
+        let allowed = Set("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 ._,()+/-")
+        let kept = String(text.map { allowed.contains($0) ? $0 : " " }.prefix(48)).trimmingCharacters(in: .whitespaces)
+        return kept.isEmpty ? nil : kept
+    }
+
+    /// 40 s, 12 min, 2.5 h.
+    static func span(_ seconds: Double) -> String {
+        if seconds < 90 { return "\(Int(seconds.rounded())) s" }
+        if seconds < 5400 { return "\(Int((seconds / 60).rounded())) min" }
+        return String(format: "%.1f h", seconds / 3600)
+    }
+
+    static func utc(_ time: Double) -> String { PhonePerfReport.utc(Date(timeIntervalSince1970: time)) }
 }
 
 /// The accounting for one report: frames in, per-page totals out. Not thread-safe; the meter

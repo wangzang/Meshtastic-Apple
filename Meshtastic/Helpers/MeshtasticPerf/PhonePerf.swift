@@ -10,6 +10,11 @@ import MetricKit
 // server (POST /api/perf with this app's own write-only key, kept apart from BoatPuck's) when the
 // app goes to the background, at most every 30 minutes, and on Send now; offline they wait in
 // Application Support. Settings → Developers → Smoothness reports.
+//
+// Location (December 16, 2026): the app's location code reports to PerfLocation when updates start
+// and stop, each fix iOS delivers (its accuracy and whether the app kept it) and each run of Share
+// Location's timer. PhonePerfLocationLog counts it in 15-minute slots and is saved to a file, so a
+// run that is killed still reports; each report carries what happened since the last one. No positions.
 
 enum PhonePerf {
     /// A view body ran. Counted only while a page scrolls; otherwise one check and out.
@@ -26,6 +31,40 @@ enum PhonePerf {
             MainActor.assumeIsolated { PhonePerfMeter.shared.work(name, ms: ms) }
         }
         return try run()
+    }
+}
+
+/// Meshtastic Perf: the app's location code reports here, from any thread. Each call takes the time
+/// now and hands it to the meter on the main thread.
+enum PerfLocation {
+    /// Something happened: launch, settings, auth, recording, bg_session, error, sender_start, ...
+    static func event(_ name: String, _ detail: String? = nil) {
+        let now = Date().timeIntervalSince1970
+        Task { @MainActor in PhonePerfMeter.shared.locationEvent(name, detail, at: now) }
+    }
+
+    /// The app started (`reason`: launch, compass) or stopped location updates.
+    static func started(_ value: Bool, reason: String? = nil) {
+        let now = Date().timeIntervalSince1970
+        Task { @MainActor in PhonePerfMeter.shared.locationStarted(value, reason: reason, at: now) }
+    }
+
+    /// iOS paused or resumed the updates (pausesLocationUpdatesAutomatically).
+    static func paused(_ value: Bool) {
+        let now = Date().timeIntervalSince1970
+        Task { @MainActor in PhonePerfMeter.shared.locationPaused(value, at: now) }
+    }
+
+    /// A fix arrived: its horizontal accuracy (m), and why the app threw it away (nil: kept).
+    static func fix(accuracy: Double, dropped: String? = nil) {
+        let now = Date().timeIntervalSince1970
+        Task { @MainActor in PhonePerfMeter.shared.locationFix(accuracy: accuracy, dropped: dropped, at: now) }
+    }
+
+    /// Share Location's timer ran: sent, no_fix, failed or off.
+    static func send(_ outcome: String) {
+        let now = Date().timeIntervalSince1970
+        Task { @MainActor in PhonePerfMeter.shared.locationSend(outcome, at: now) }
     }
 }
 
@@ -82,6 +121,8 @@ final class PhonePerfMeter: NSObject, ObservableObject {
     /// The server's flag and whether these reports have been checked (Boat row, Smoothness page).
     @Published private(set) var serverStatus: PhonePerfServerStatus?
     private var statusReadAt: Date?
+    /// Location since the last report (for the Smoothness page).
+    @Published private(set) var locationNow: PhonePerfLocation?
 
     let uploadURL: URL?
     private let uploadKey: String?
@@ -118,6 +159,13 @@ final class PhonePerfMeter: NSObject, ObservableObject {
         return URLSession(configuration: config)
     }()
 
+    private var locationLog: PhonePerfLocationLog
+    private let locationFile: URL
+    private var locationSavedAt = 0.0
+    private var heartbeatTimer: Timer?
+    private var locationSettings: @MainActor () -> [(String, String)] = { [] }
+    private var lastSettings: [String: String] = [:]
+
     private static let lastSentKey = "MeshtasticPerf.perf.lastSent"
     private static let installKey = "MeshtasticPerf.perf.install"
 
@@ -132,9 +180,22 @@ final class PhonePerfMeter: NSObject, ObservableObject {
         let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? FileManager.default.temporaryDirectory
         outbox = PhonePerfOutbox(folder: support.appendingPathComponent("SmoothnessReports", isDirectory: true))
+        // The log a run before this one left: it ended at its last mark, killed or not.
+        locationFile = support.appendingPathComponent("MeshtasticPerf", isDirectory: true)
+            .appendingPathComponent("location-log.json")
+        let now = Date().timeIntervalSince1970
+        if let data = try? Data(contentsOf: locationFile),
+           var saved = try? JSONDecoder().decode(PhonePerfLocationLog.self, from: data) {
+            saved.relaunched(now: now)
+            locationLog = saved
+        } else {
+            locationLog = PhonePerfLocationLog(now: now)
+        }
         super.init()
         lastSentAt = defaults.object(forKey: Self.lastSentKey) as? Date
         pendingCount = outbox.pending().count
+        startHeartbeat()
+        saveLocationLog(force: true)
     }
 
     // MARK: scrolling
@@ -219,6 +280,7 @@ final class PhonePerfMeter: NSObject, ObservableObject {
     func refresh() {
         current = ledger.reportPages()
         pendingCount = outbox.pending().count
+        locationNow = locationLog.hasData ? locationLog.window : nil
     }
 
     /// Close the report being gathered into the outbox. Under a second of scrolling (and no
@@ -226,7 +288,13 @@ final class PhonePerfMeter: NSObject, ObservableObject {
     private func closeReport(force: Bool) {
         let pages = ledger.reportPages()
         let scrolled = pages.reduce(0) { $0 + $1.scrollSeconds }
-        guard !pages.isEmpty || !metricKit.isEmpty, force || scrolled >= 1 || !metricKit.isEmpty else { return }
+        let now = Date().timeIntervalSince1970
+        // Location alone closes a report once its window is half an hour old (or on Send now).
+        let locationDue = locationLog.isDue(now: now) || (force && locationLog.hasData)
+        guard !pages.isEmpty || !metricKit.isEmpty || locationDue,
+              force || scrolled >= 1 || !metricKit.isEmpty || locationDue else { return }
+        let location = locationLog.hasData ? locationLog.close(now: now) : nil
+        saveLocationLog(force: true)
         let app = MeshtasticPerfBuildIdentity.current
         let report = PhonePerfReport(
             id: PhonePerfReport.randomID(), install: installID,
@@ -234,7 +302,7 @@ final class PhonePerfMeter: NSObject, ObservableObject {
                        commit: app.commit.isEmpty ? nil : app.commit, branch: app.branch.isEmpty ? nil : app.branch),
             device: .init(model: Self.deviceModel, os: UIDevice.current.systemVersion, fps: Self.maximumFramesPerSecond),
             fromUTC: PhonePerfReport.utc(reportStart), toUTC: PhonePerfReport.utc(Date()), pages: pages,
-            metrickit: metricKit.isEmpty ? nil : Array(metricKit.suffix(4)))
+            metrickit: metricKit.isEmpty ? nil : Array(metricKit.suffix(4)), location: location)
         if let data = try? report.encodedWithinLimit() {
             try? outbox.add(data, id: report.id)
         }
@@ -250,6 +318,8 @@ final class PhonePerfMeter: NSObject, ObservableObject {
     /// Leaving the app: close the report and send what is waiting, within a short background task.
     func appBackgrounded() {
         if let page = scrollingPage { scrollEnded(page: page) }
+        locationLog.setForeground(false, now: Date().timeIntervalSince1970)
+        saveLocationLog(force: true)
         closeReport(force: false)
         guard uploadsConfigured, !outbox.pending().isEmpty,
               policy.shouldSend(now: Date(), lastSent: lastSentAt, lastFailure: lastFailure, force: false) else { return }
@@ -264,6 +334,9 @@ final class PhonePerfMeter: NSObject, ObservableObject {
     /// Back in the app: retry reports that waited (a sail without internet), on the same schedule,
     /// and ask the server whether the earlier ones were checked (at most every 10 minutes).
     func appActive() {
+        locationLog.setForeground(true, now: Date().timeIntervalSince1970)
+        noteLocationSettings()
+        saveLocationLog(force: true)
         Task { await refreshServerStatus(force: false) }
         guard uploadsConfigured, !outbox.pending().isEmpty,
               policy.shouldSend(now: Date(), lastSent: lastSentAt, lastFailure: lastFailure, force: false) else { return }
@@ -368,6 +441,86 @@ final class PhonePerfMeter: NSObject, ObservableObject {
         }
     }()
 
+    // MARK: location (Meshtastic Perf)
+
+    /// What the location settings are now, as (event, detail) pairs; recorded when they change.
+    func attachLocationSettings(_ read: @escaping @MainActor () -> [(String, String)]) {
+        locationSettings = read
+    }
+
+    /// A launch: whether iOS started the app in the background, and the settings it runs with.
+    func locationLaunch(background: Bool) {
+        locationLog.note("launch", background ? "in the background" : "in the foreground", now: Date().timeIntervalSince1970)
+        noteLocationSettings()
+        saveLocationLog(force: true)
+    }
+
+    private func noteLocationSettings() {
+        let now = Date().timeIntervalSince1970
+        for (name, detail) in locationSettings() where lastSettings[name] != detail {
+            lastSettings[name] = detail
+            locationLog.note(name, detail, now: now)
+        }
+    }
+
+    func locationEvent(_ name: String, _ detail: String?, at time: Double) {
+        locationLog.note(name, detail, now: time)
+        saveLocationLog(force: true)
+    }
+
+    func locationStarted(_ value: Bool, reason: String?, at time: Double) {
+        locationLog.setStarted(value, reason: reason, now: time)
+        saveLocationLog(force: true)
+    }
+
+    func locationPaused(_ value: Bool, at time: Double) {
+        locationLog.setPaused(value, now: time)
+        saveLocationLog(force: true)
+    }
+
+    func locationFix(accuracy: Double, dropped: String?, at time: Double) {
+        locationLog.fix(accuracy: accuracy, dropped: dropped, now: time)
+        saveLocationLog(force: false)
+    }
+
+    func locationSend(_ outcome: String, at time: Double) {
+        locationLog.send(outcome, now: time)
+        saveLocationLog(force: false)
+    }
+
+    /// applicationWillTerminate: iOS says goodbye only to an app that is running when it is
+    /// killed, not to a suspended one.
+    func appTerminating() {
+        locationLog.terminating(now: Date().timeIntervalSince1970)
+        saveLocationLog(force: true)
+    }
+
+    /// Marks the time every minute or so while the app runs, so a suspension shows as a gap and
+    /// a killed run ends near its last mark. Runs only while the app does.
+    private func startHeartbeat() {
+        let timer = Timer(timeInterval: PhonePerfLocationLog.heartbeat, repeats: true) { _ in
+            MainActor.assumeIsolated { PhonePerfMeter.shared.heartbeat() }
+        }
+        timer.tolerance = 30
+        RunLoop.main.add(timer, forMode: .common)
+        heartbeatTimer = timer
+    }
+
+    private func heartbeat() {
+        locationLog.mark(now: Date().timeIntervalSince1970)
+        saveLocationLog(force: false)
+    }
+
+    /// Writes the log at once for an event, otherwise at most every two minutes.
+    private func saveLocationLog(force: Bool) {
+        let now = Date().timeIntervalSince1970
+        guard force || now - locationSavedAt >= 120 else { return }
+        locationSavedAt = now
+        guard let data = try? JSONEncoder().encode(locationLog) else { return }
+        try? FileManager.default.createDirectory(at: locationFile.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? data.write(to: locationFile, options: .atomic)
+    }
+
     // MARK: MetricKit
 
     /// Apple's own daily measurements: scroll hitch ratio, hang time, hang call stacks, and the
@@ -458,10 +611,11 @@ struct PhonePerfView: View {
             } header: { Text("Reports") } footer: {
                 Text("Sent by themselves when you leave the app (at most every 30 minutes). Without internet they wait and go later.")
             }
+            location
             pages("Since the last report", meter.current, empty: "Nothing measured yet. Scroll a page and come back.")
             if !meter.lastReport.isEmpty { pages("Last report", meter.lastReport, empty: "") }
             Section("What is measured") {
-                Text("Only while a page scrolls: how late each frame is, which views recomputed and what work ran. Page names and numbers only; no messages, node names or numbers, positions or anything typed. They go to Karl's own server, never to Meshtastic.")
+                Text("Only while a page scrolls: how late each frame is, which views recomputed and what work ran. Location: when updates start and stop, how many fixes arrive, how accurate they are and what goes to the radio. Page names and numbers only; no messages, node names or numbers, positions or anything typed. They go to Karl's own server, never to Meshtastic.")
                     .font(.footnote).foregroundStyle(Color.secondary)
             }
         }
@@ -490,6 +644,27 @@ struct PhonePerfView: View {
             }
         } header: { Text("Checks") } footer: {
             Text("Claude reads these reports and works out which views to fix.")
+        }
+    }
+
+    /// Location since the last report, as the next report will carry it.
+    @ViewBuilder private var location: some View {
+        if let loc = meter.locationNow {
+            Section {
+                LabeledContent("Updates on", value: "\(PhonePerfLocationLog.span(loc.locationForegroundSeconds)) in the app, \(PhonePerfLocationLog.span(loc.locationBackgroundSeconds)) in the background")
+                LabeledContent("Fixes", value: "\(loc.fixes), \(loc.kept) kept")
+                if !loc.dropped.isEmpty {
+                    LabeledContent("Thrown away", value: loc.dropped.sorted { $0.key < $1.key }.map { "\($0.key) \($0.value)" }.joined(separator: ", "))
+                }
+                if !loc.sends.isEmpty {
+                    LabeledContent("Share Location", value: loc.sends.sorted { $0.key < $1.key }.map { "\($0.key) \($0.value)" }.joined(separator: ", "))
+                }
+                if let last = loc.events.last {
+                    LabeledContent("Last", value: [last.e, last.d].compactMap { $0 }.joined(separator: ": "))
+                }
+            } header: { Text("Location since the last report") } footer: {
+                Text("Counts only, never the positions. Kept on this phone until a report takes them, even if the app is closed.")
+            }
         }
     }
 

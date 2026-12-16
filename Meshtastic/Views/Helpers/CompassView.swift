@@ -196,7 +196,7 @@ struct CompassView: View {
 			.statusBar(hidden: true)
 			.onAppear {
 				locationsHandler.startHeadingUpdates()
-				locationsHandler.startLocationUpdates()
+				locationsHandler.startLocationUpdates(perfReason: "compass")
 			}
 			.onDisappear {
 				// Location updates are app-wide (map, distances, position sharing) and stay on
