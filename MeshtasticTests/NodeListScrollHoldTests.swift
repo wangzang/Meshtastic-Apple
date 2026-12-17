@@ -17,22 +17,34 @@ struct NodeListScrollHoldTests {
 
 	@Test func holdsWhileScrolling() {
 		var hold = NodeListScrollHold()
-		#expect(!hold.phaseChanged(isScrolling: true, now: start))
+		hold.phaseChanged(isScrolling: true, now: start)
 		#expect(!hold.shouldRefresh(now: start))
 		#expect(!hold.shouldRefresh(now: start.addingTimeInterval(9.9)))
 	}
 
-	@Test func comingToRestCatchesUpOnce() {
+	/// Build 31 caught up the moment the list stopped, where the next flick of a quick series
+	/// lands.
+	@Test func catchesUpOnceStillForRestDelay() {
 		var hold = NodeListScrollHold()
-		_ = hold.phaseChanged(isScrolling: true, now: start)
-		#expect(hold.phaseChanged(isScrolling: false, now: start.addingTimeInterval(1)))
-		#expect(hold.shouldRefresh(now: start.addingTimeInterval(1)))
-		#expect(!hold.phaseChanged(isScrolling: false, now: start.addingTimeInterval(2)))
+		hold.phaseChanged(isScrolling: true, now: start)
+		hold.phaseChanged(isScrolling: false, now: start.addingTimeInterval(1))
+		#expect(!hold.shouldRefresh(now: start.addingTimeInterval(1)))
+		#expect(!hold.shouldRefresh(now: start.addingTimeInterval(1.9)))
+		#expect(hold.shouldRefresh(now: start.addingTimeInterval(1 + NodeListScrollHold.restDelay)))
+		#expect(hold.shouldRefresh(now: start.addingTimeInterval(60)))
+	}
+
+	@Test func aFlickBeforeTheCatchUpKeepsHolding() {
+		var hold = NodeListScrollHold()
+		hold.phaseChanged(isScrolling: true, now: start)
+		hold.phaseChanged(isScrolling: false, now: start.addingTimeInterval(1))
+		hold.phaseChanged(isScrolling: true, now: start.addingTimeInterval(1.5))
+		#expect(!hold.shouldRefresh(now: start.addingTimeInterval(3)))
 	}
 
 	@Test func aScrollThatNeverEndsHoldsAtMostMaxHold() {
 		var hold = NodeListScrollHold()
-		_ = hold.phaseChanged(isScrolling: true, now: start)
+		hold.phaseChanged(isScrolling: true, now: start)
 		#expect(hold.shouldRefresh(now: start.addingTimeInterval(NodeListScrollHold.maxHold)))
 	}
 
@@ -40,8 +52,8 @@ struct NodeListScrollHoldTests {
 	/// back in 10 s after its first touch.
 	@Test func eachFlickRestartsTheHold() {
 		var hold = NodeListScrollHold()
-		_ = hold.phaseChanged(isScrolling: true, now: start)
-		_ = hold.phaseChanged(isScrolling: true, now: start.addingTimeInterval(8))
+		hold.phaseChanged(isScrolling: true, now: start)
+		hold.phaseChanged(isScrolling: true, now: start.addingTimeInterval(8))
 		#expect(!hold.shouldRefresh(now: start.addingTimeInterval(12)))
 		#expect(hold.shouldRefresh(now: start.addingTimeInterval(8 + NodeListScrollHold.maxHold)))
 	}

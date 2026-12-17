@@ -489,10 +489,8 @@ private struct FilteredNodeList: View {
 		.navigationTitle(String.localizedStringWithFormat("Nodes (%@)".localized, String(displayedNodes.count)))
 		.perfScroll("nodes", size: ["nodes": displayedNodes.count])
 		.onNodeListScrollPhaseChange { isScrolling in
-			if scrollHold.phaseChanged(isScrolling: isScrolling, now: .now) {
-				// Catch up at once with what was heard during the scroll.
-				refreshDisplayedNodes()
-			}
+			// The cadence task below catches up once the list has been still a moment.
+			scrollHold.phaseChanged(isScrolling: isScrolling, now: .now)
 		}
 		.onDisappear {
 			scrollHold = NodeListScrollHold()
@@ -760,30 +758,28 @@ fileprivate extension NodeFilterParameters {
 
 /// The node list is sorted by last heard and refreshed about three times a second, so on a busy
 /// mesh its rows reorder under a finger that is scrolling them, and each refresh fetches and sorts
-/// every node on the main thread mid-scroll. While the list scrolls its order is held; it catches
-/// up when the scroll stops. A scroll whose end is never reported holds for at most `maxHold`
-/// after its last touch or flick: flicking again before the list comes to rest is the same scroll,
-/// and timing the hold from the first touch let refreshes back in after 10 s of it.
+/// every node on the main thread mid-scroll. While the list scrolls its order is held. It catches
+/// up once the list has been still for `restDelay`: catching up the moment it stopped put the
+/// refresh where the next flick of a quick series lands. A scroll whose end is never reported
+/// holds for at most `maxHold` after its last touch or flick: flicking again before the list comes
+/// to rest is the same scroll, and timing the hold from the first touch let refreshes back in
+/// after 10 s of it.
 struct NodeListScrollHold {
 	static let maxHold: TimeInterval = 10
+	static let restDelay: TimeInterval = 1
 
-	/// The last touch, flick or animated scroll, or nil while the list is still.
+	/// The last scroll phase change, or nil if the list hasn't scrolled.
 	private(set) var lastActivity: Date?
+	private(set) var isScrolling = false
 
-	/// A scroll phase changed. Returns true when the list came to rest, so the caller catches up.
-	mutating func phaseChanged(isScrolling: Bool, now: Date) -> Bool {
-		if isScrolling {
-			lastActivity = now
-			return false
-		}
-		let wasHolding = lastActivity != nil
-		lastActivity = nil
-		return wasHolding
+	mutating func phaseChanged(isScrolling: Bool, now: Date) {
+		self.isScrolling = isScrolling
+		lastActivity = now
 	}
 
 	func shouldRefresh(now: Date) -> Bool {
 		guard let lastActivity else { return true }
-		return now.timeIntervalSince(lastActivity) >= Self.maxHold
+		return now.timeIntervalSince(lastActivity) >= (isScrolling ? Self.maxHold : Self.restDelay)
 	}
 }
 
