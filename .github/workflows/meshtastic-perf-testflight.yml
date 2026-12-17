@@ -514,6 +514,18 @@ jobs:
                       internal = beta[0]['attributes'].get('internalBuildState') if beta else None
                   else:
                       state, internal = 'not listed yet', None
+                  if state == 'VALID':
+                      # Builds 34 and 35 showed no internal state for about an hour after they
+                      # were valid. The included record may come back empty, so ask for the
+                      # build's beta details directly as well.
+                      try:
+                          direct = send('GET', f"/v1/builds/{found['data'][0]['id']}/buildBetaDetail",
+                                        **{'fields[buildBetaDetails]': 'internalBuildState'})
+                          direct_state = direct['data']['attributes'].get('internalBuildState')
+                      except Exception as e:
+                          direct_state = f'not read ({e})'
+                      if direct_state != internal:
+                          internal = direct_state if direct_state in ready | stuck else f'{internal} (direct: {direct_state})'
                   now = (state, internal)
                   if now != last:
                       print(f"{time.strftime('%H:%M:%S', time.gmtime())} UTC build {number}: processing {state}, internal TestFlight {internal}")
