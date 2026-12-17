@@ -78,6 +78,16 @@
 			<string>PSToggleSwitchSpecifier</string>
 		</dict>
 		<dict>
+			<key>DefaultValue</key>
+			<false/>
+			<key>Key</key>
+			<string>BGActivitySessionStarted</string>
+			<key>Title</key>
+			<string>Continuous Location Updates</string>
+			<key>Type</key>
+			<string>PSToggleSwitchSpecifier</string>
+		</dict>
+		<dict>
 			<key>Title</key>
 			<string>Notifications</string>
 			<key>Type</key>
