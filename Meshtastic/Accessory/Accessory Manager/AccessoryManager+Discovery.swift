@@ -42,25 +42,32 @@ extension AccessoryManager {
 					try Task.checkCancellation()
 					switch event {
 					case .deviceFound(let newDevice), .deviceUpdated(let newDevice):
-						// Update existing device or add new
-						if let index = self.devices.firstIndex(where: { $0.id == newDevice.id }) {
+						// Update existing device or add new. Every screen that watches this manager
+						// redraws on each change to `devices`, so change it once, and only when
+						// something changed.
+						var updated = self.devices
+						if let index = updated.firstIndex(where: { $0.id == newDevice.id }) {
 							// This device already exists.
-							var existing = self.devices[index]
+							var existing = updated[index]
 							existing.name = newDevice.name
 							existing.transportType = newDevice.transportType
 							existing.identifier = newDevice.identifier
 							existing.connectionState = newDevice.connectionState
 							existing.rssi = newDevice.rssi
-							self.devices[index] = existing
+							updated[index] = existing
 						} else {
 							// This is a new device, add it to our list if we are in the foreground
 							if !(self.isInBackground) {
-								self.devices.append(newDevice)
+								updated.append(newDevice)
 							} else {
 								Logger.transport.debug("🔎 [Discovery] Found a new device but not in the foreground, not adding to our list: peripheral \(newDevice.name)")
 							}
 						}
-						
+						updated.sort { $0.name < $1.name }
+						if updated != self.devices {
+							self.devices = updated
+						}
+
 						// Never auto-connect while a device switch is mid-flight: the switch's own
 						// connect must be the only one running, or its database clear/restore
 						// races a second node dump (nodes bleeding between radios).
@@ -71,15 +78,22 @@ extension AccessoryManager {
 							Logger.transport.debug("🔎 [Discovery] Found preferred peripheral \(newDevice.name)")
 							self.connectToPreferredDevice(device: newDevice)
 						}
-						
-						// Update the list of discovered devices on the main thread for presentation
-						// in the user interface
-						self.devices = devices.sorted { $0.name < $1.name }
-						
+
 					case .deviceLost(let deviceId):
-						devices = devices.filter { $0.id != deviceId }
-					
+						if devices.contains(where: { $0.id == deviceId }) {
+							devices = devices.filter { $0.id != deviceId }
+						}
+
 					case .deviceReportedRssi(let deviceId, let newRssi):
+						// Scanning reports every advertisement, several a second for each radio in
+						// range, and the Connect list shows only three signal levels. Keep a reading
+						// only when its level changes: each change redraws every screen watching
+						// this manager.
+						if let known = self.devices.first(where: { $0.id == deviceId }) {
+							var reading = known
+							reading.rssi = newRssi
+							if reading.getSignalStrength() == known.getSignalStrength() { break }
+						}
 						updateDevice(deviceId: deviceId, key: \.rssi, value: newRssi)
 					}
 				} catch {
