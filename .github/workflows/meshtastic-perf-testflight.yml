@@ -467,7 +467,32 @@ jobs:
                                            headers={'Authorization': 'Bearer ' + token(),
                                                     'Content-Type': 'application/json'})
               with urllib.request.urlopen(req, timeout=30) as r:
-                  return json.load(r)
+                  raw = r.read()
+                  return json.loads(raw) if raw else None
+
+          def add_to_internal_groups(build_id):
+              # Builds 34, 35 and 36 were valid within minutes, then sat outside the internal tester
+              # group, with no TestFlight state, for 46 to 59 minutes. Add the build to the app's
+              # internal groups directly. Never fails the job: Apple adds it in the end anyway.
+              try:
+                  groups = send('GET', f"/v1/apps/{app['id']}/betaGroups",
+                                **{'fields[betaGroups]': 'isInternalGroup,hasAccessToAllBuilds', 'limit': '50'})
+                  internal_groups = [g for g in groups['data'] if g['attributes'].get('isInternalGroup')]
+                  for g in internal_groups:
+                      every = g['attributes'].get('hasAccessToAllBuilds')
+                      send('POST', f"/v1/betaGroups/{g['id']}/relationships/builds",
+                           {'data': [{'type': 'builds', 'id': build_id}]})
+                      print(f"{time.strftime('%H:%M:%S', time.gmtime())} UTC added the build to an internal group "
+                            f"(gets every build automatically: {every}).")
+                  if not internal_groups:
+                      print('::warning::The app has no internal tester group.')
+                  return True
+              except urllib.error.HTTPError as e:
+                  print(f'::warning::Build not added to the internal group: HTTP {e.code} {e.read()[:300]!r}')
+                  return False
+              except Exception as e:
+                  print(f'::warning::Build not added to the internal group: {e!r}')
+                  return False
 
           def fill_what_to_test(build_id):
               # Puts the change list in the build's What to Test. Never fails the job: the build is
@@ -502,7 +527,7 @@ jobs:
           [app] = get('/v1/apps', **{'filter[bundleId]': os.environ['BUNDLE_ID_PREFIX'], 'fields[apps]': 'name'})['data']
           ready = {'IN_BETA_TESTING', 'READY_FOR_BETA_TESTING'}
           stuck = {'PROCESSING_EXCEPTION', 'MISSING_EXPORT_COMPLIANCE', 'EXPIRED'}
-          deadline, last, notes_tries = time.time() + 120 * 60, None, 0
+          deadline, last, notes_tries, group_tries = time.time() + 120 * 60, None, 0, 0
           while time.time() < deadline:
               found = get('/v1/builds', **{'filter[app]': app['id'], 'filter[version]': number, 'limit': '1',
                                            'fields[builds]': 'version,processingState',
@@ -538,6 +563,8 @@ jobs:
                       last = now
                   if state == 'VALID' and 0 <= notes_tries < 3:
                       notes_tries = -1 if fill_what_to_test(found['data'][0]['id']) else notes_tries + 1
+                  if state == 'VALID' and internal not in ready | stuck and 0 <= group_tries < 3:
+                      group_tries = -1 if add_to_internal_groups(found['data'][0]['id']) else group_tries + 1
                   if state in ('INVALID', 'FAILED') or internal in stuck:
                       print(f'::error::Build {number}: processing {state}, internal TestFlight {internal}. App Store Connect shows why.')
                       sys.exit(1)
