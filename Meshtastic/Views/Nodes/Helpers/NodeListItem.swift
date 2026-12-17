@@ -83,6 +83,7 @@ struct NodeListRowSummary {
 	// Snapshotted metrics / position / log availability (never vend live PositionEntity/
 	// TelemetryEntity — those rows are pruned constantly underneath the list and would fault too).
 	let batteryLevel: Int32?
+	/// Only looked up when the node has another log, the only time its icon shows.
 	let hasDeviceMetrics: Bool
 	let hasPosition: Bool
 	let latestNodeCoordinate: CLLocationCoordinate2D?
@@ -155,15 +156,19 @@ struct NodeListRowSummary {
 		viaMqtt = node.viaMqtt
 		isStoreForwardRouter = node.isStoreForwardRouter
 
-		let latestDeviceMetrics = includeDeviceMetrics ? PhonePerf.work("row.battery") { node.latestDeviceMetrics } : nil
-		batteryLevel = latestDeviceMetrics?.batteryLevel
-		hasDeviceMetrics = latestDeviceMetrics != nil
+		// The node keeps its latest battery reading, so the row doesn't search telemetry for it.
+		batteryLevel = includeDeviceMetrics ? node.batteryLevel : nil
 		let latestPosition = includePosition ? PhonePerf.work("row.position") { node.latestPosition } : nil
 		hasPosition = latestPosition != nil
 		latestNodeCoordinate = latestPosition?.nodeCoordinate
 		hasEnvironmentMetrics = includeLogAvailability ? PhonePerf.work("row.environment") { node.hasEnvironmentMetrics } : false
 		hasDetectionSensorMetrics = includeLogAvailability ? PhonePerf.work("row.sensor") { node.hasDetectionSensorMetrics } : false
 		hasTraceRoutes = includeLogAvailability ? PhonePerf.work("row.traceroute") { node.hasTraceRoutes } : false
+		// The device metrics icon only shows beside another log's icon, so look only then.
+		let hasOtherLogs = hasPosition || hasEnvironmentMetrics || hasDetectionSensorMetrics || hasTraceRoutes
+		hasDeviceMetrics = includeLogAvailability && hasOtherLogs
+			? PhonePerf.work("row.devicemetrics") { node.hasDeviceMetrics }
+			: false
 		airQualityAQI = Self.displayedAirQualityAQI(node.airQualityAQI, expiry: node.airQualityAQIExpiry)
 	}
 

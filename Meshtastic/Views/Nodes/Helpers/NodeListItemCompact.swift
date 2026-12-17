@@ -412,6 +412,7 @@ struct DefaultIconCompact: View {
 			telemetryEntity.batteryLevel = 100
 			telemetryEntity.distance = 100
 			nodeInfo.telemetries = [telemetryEntity]
+			nodeInfo.batteryLevel = 100
 			
 			positionEntity.latitudeI = 30
 			positionEntity.longitudeI = -90
@@ -443,6 +444,7 @@ struct DefaultIconCompact: View {
 			telemetryEntity.batteryLevel = 99
 			telemetryEntity.distance = 100.0
 			nodeInfo.telemetries = [telemetryEntity]
+			nodeInfo.batteryLevel = 99
 
 			nodeInfo.hopsAway = 7
 			nodeInfo.lastHeard = Date(timeIntervalSinceNow: -3600)
@@ -479,6 +481,7 @@ struct DefaultIconCompact: View {
 			telemetryEntity.batteryLevel = 99
 			telemetryEntity.distance = 100.0
 			nodeInfo.telemetries = [telemetryEntity]
+			nodeInfo.batteryLevel = 99
 
 			nodeInfo.hopsAway = 1
 			nodeInfo.lastHeard = Date(timeIntervalSinceNow: -300600)
