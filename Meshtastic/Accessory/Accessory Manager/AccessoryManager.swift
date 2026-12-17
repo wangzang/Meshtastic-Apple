@@ -230,29 +230,29 @@ class AccessoryManager: ObservableObject, MqttClientProxyManagerDelegate {
 	}
 
 	// Published Stuff
-	@Published var mqttProxyConnected: Bool = false
-	@Published var devices: [Device] = []
-	@Published var state: AccessoryManagerState
-	@Published var mqttError: String = ""
-	@Published var activeDeviceNum: Int64?
-	@Published var allowDisconnect = false
-	@Published var lastConnectionError: Error?
+	@Published var mqttProxyConnected: Bool = false { didSet { PhonePerf.body("am.mqttProxyConnected") } }
+	@Published var devices: [Device] = [] { didSet { PhonePerf.body("am.devices") } }
+	@Published var state: AccessoryManagerState { didSet { PhonePerf.body("am.state") } }
+	@Published var mqttError: String = "" { didSet { PhonePerf.body("am.mqttError") } }
+	@Published var activeDeviceNum: Int64? { didSet { PhonePerf.body("am.activeDeviceNum") } }
+	@Published var allowDisconnect = false { didSet { PhonePerf.body("am.allowDisconnect") } }
+	@Published var lastConnectionError: Error? { didSet { PhonePerf.body("am.lastConnectionError") } }
 	/// Why the last radio switch stopped before clearing the store, for the Connect screen's alert.
-	@Published var radioSwitchFailure: String?
+	@Published var radioSwitchFailure: String? { didSet { PhonePerf.body("am.radioSwitchFailure") } }
 	/// True while the connected radio's firmware is below `minimumVersion`. ContentView
 	/// presents the firmware update gate over the whole app while this is set.
-	@Published var firmwareUpdateRequired = false
-	@Published var isConnected: Bool = false
+	@Published var firmwareUpdateRequired = false { didSet { PhonePerf.body("am.firmwareUpdateRequired") } }
+	@Published var isConnected: Bool = false { didSet { PhonePerf.body("am.isConnected") } }
 	/// When the radio last finished sending its configuration.
 	///
 	/// Used to tell a fresh readback from a stale cache. Post-import verification is meaningless
 	/// against entities that still hold pre-import values: every item would look dropped. See
 	/// `DeviceProfileVerifier`.
-	@Published var lastConfigRefresh: Date?
+	@Published var lastConfigRefresh: Date? { didSet { PhonePerf.body("am.lastConfigRefresh") } }
 	/// When the radio's node database was last saved after a connect. Views that read values the
 	/// dump brings in (the unheard-on-current-LoRa notice) refresh on this, because the connect
 	/// reaches `.subscribed` before that save lands.
-	@Published var nodeDatabaseSavedAt: Date?
+	@Published var nodeDatabaseSavedAt: Date? { didSet { PhonePerf.body("am.nodeDatabaseSavedAt") } }
 	/// Bumped on each node database request and on disconnect, so a save finishing late for an
 	/// earlier request doesn't report the new one as saved.
 	private var nodeDatabaseSaveGeneration = 0
@@ -266,13 +266,13 @@ class AccessoryManager: ObservableObject, MqttClientProxyManagerDelegate {
 	/// True from an app-initiated LoRa change until the node database asked for after the latest
 	/// one is saved. Until then the radio's heard-on-current-LoRa answers are for older settings,
 	/// so the unheard notice stays hidden rather than offering to remove nodes from them.
-	@Published private(set) var awaitingNodeDatabaseAfterLoRaChange = false
+	@Published private(set) var awaitingNodeDatabaseAfterLoRaChange = false { didSet { PhonePerf.body("am.awaitingNodeDatabaseAfterLoRaChange") } }
 	private var loraChangeTracker = LoRaChangeNodeDatabaseTracker() {
 		didSet { awaitingNodeDatabaseAfterLoRaChange = loraChangeTracker.isAwaiting }
 	}
-	@Published var isConnecting: Bool = false
-	@Published var isInBackground: Bool = false
-	@Published var firmwareEdition: FirmwareEditions = .vanilla
+	@Published var isConnecting: Bool = false { didSet { PhonePerf.body("am.isConnecting") } }
+	@Published var isInBackground: Bool = false { didSet { PhonePerf.body("am.isInBackground") } }
+	@Published var firmwareEdition: FirmwareEditions = .vanilla { didSet { PhonePerf.body("am.firmwareEdition") } }
 	/// Mirrors the BLE transport's `TransportStatus`, most notably `.error(BLETransport.
 	/// poweredOffStatusMessage)` when CoreBluetooth reports `.poweredOff`. Nothing read
 	/// `BLETransport.status` before this (#2175): with the system "Bluetooth is turned off"
@@ -280,7 +280,7 @@ class AccessoryManager: ObservableObject, MqttClientProxyManagerDelegate {
 	/// BLE user why no devices are appearing in Available Radios. Kept as the raw status (not
 	/// just a Bool) so other transport error states could drive similar UI later without
 	/// another round of plumbing. See `isBluetoothPoweredOff` below and `observeBLETransportStatus()`.
-	@Published var bleTransportStatus: TransportStatus = .uninitialized
+	@Published var bleTransportStatus: TransportStatus = .uninitialized { didSet { PhonePerf.body("am.bleTransportStatus") } }
 
 	/// MESHTASTIC_LOCKDOWN-hardened firmware state machine. See
 	/// Meshtastic/Helpers/LockdownCoordinator.swift and
@@ -291,11 +291,11 @@ class AccessoryManager: ObservableObject, MqttClientProxyManagerDelegate {
 	/// want_config handshake (FromRadio.region_presets, 2.8+). Empty when the
 	/// firmware predates the feature or hasn't sent it yet — callers must treat an
 	/// absent region (or an empty map) as "no constraint". Reset on disconnect.
-	@Published var loRaRegionPresets: [Config.LoRaConfig.RegionCode: RegionPresetInfo] = [:]
+	@Published var loRaRegionPresets: [Config.LoRaConfig.RegionCode: RegionPresetInfo] = [:] { didSet { PhonePerf.body("am.loRaRegionPresets") } }
 	/// The connected radio's LoRa region as last reported or saved, by raw `RegionCode` value.
 	/// Nil until the radio sends its LoRa config, and after it disconnects. The Connect screen
 	/// and the radio setup trigger read it instead of fetching the config entity.
-	@Published var connectedLoRaRegionCode: Int?
+	@Published var connectedLoRaRegionCode: Int? { didSet { PhonePerf.body("am.connectedLoRaRegionCode") } }
 
 	var activeConnection: (device: Device, connection: any Connection)?
 
@@ -367,7 +367,7 @@ class AccessoryManager: ObservableObject, MqttClientProxyManagerDelegate {
 	/// Mirrors `meshTrafficMonitor.isHighTraffic` onto this ObservableObject so views already
 	/// observing AccessoryManager (e.g. the map) react to it without having to observe the nested
 	/// monitor. True while sustained inbound mesh traffic is high enough to pause the map flyover.
-	@Published private(set) var isHighMeshTraffic = false
+	@Published private(set) var isHighMeshTraffic = false { didSet { PhonePerf.body("am.isHighMeshTraffic") } }
 	private var meshTrafficCancellable: AnyCancellable?
 
 	/// Packet count at the last periodic MeshPackets recycle (see `didReceive`). The ingest
@@ -399,7 +399,7 @@ class AccessoryManager: ObservableObject, MqttClientProxyManagerDelegate {
 	var wantDatabaseGate: AsyncGate = AsyncGate()
 
 	// Misc
-	@Published var expectedNodeDBSize: Int?
+	@Published var expectedNodeDBSize: Int? { didSet { PhonePerf.body("am.expectedNodeDBSize") } }
 	
 	var heartbeatTimer: ResettableTimer?
 	var heartbeatResponseTimer: ResettableTimer?
@@ -809,6 +809,7 @@ class AccessoryManager: ObservableObject, MqttClientProxyManagerDelegate {
 			if device[keyPath: key] != value {
 				// Update the @Published stuff for the UI
 				self.objectWillChange.send()
+				PhonePerf.body("am.device")
 
 				device[keyPath: key] = value
 				self.activeConnection = (device: device, connection: activeConnection.connection)
