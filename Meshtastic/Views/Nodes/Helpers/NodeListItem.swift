@@ -127,18 +127,23 @@ struct NodeListRowSummary {
 		#endif
 
 		num = node.num
+		// Meshtastic Perf: each lookup below is timed while a page scrolls (row.*).
+		// The user is a relationship: reading its first field is what loads it.
 		let user = node.user
-		shortName = user?.shortName
-		displayLongName = user?.displayLongName ?? "Unknown".localized
-		role = DeviceRoles(rawValue: Int(user?.role ?? 0))
-		pkiEncrypted = user?.pkiEncrypted ?? false
-		keyMatch = user?.keyMatch ?? false
-		unmessagable = user?.unmessagable ?? false
+		let userFields = PhonePerf.work("row.user") {
+			(user?.shortName, user?.displayLongName, user?.role, user?.pkiEncrypted, user?.keyMatch, user?.unmessagable)
+		}
+		shortName = userFields.0
+		displayLongName = userFields.1 ?? "Unknown".localized
+		role = DeviceRoles(rawValue: Int(userFields.2 ?? 0))
+		pkiEncrypted = userFields.3 ?? false
+		keyMatch = userFields.4 ?? false
+		unmessagable = userFields.5 ?? false
 
 		favorite = node.favorite
 		hasXeddsaSigned = node.hasXeddsaSigned
 		isKeyManuallyVerified = node.isKeyManuallyVerified
-		firmwareVersion = node.metadata?.firmwareVersion
+		firmwareVersion = PhonePerf.work("row.metadata") { node.metadata?.firmwareVersion }
 		statusMessage = node.statusMessageDisplay
 		lastHeard = node.lastHeard
 		isOnline = node.isOnline
@@ -150,15 +155,15 @@ struct NodeListRowSummary {
 		viaMqtt = node.viaMqtt
 		isStoreForwardRouter = node.isStoreForwardRouter
 
-		let latestDeviceMetrics = includeDeviceMetrics ? node.latestDeviceMetrics : nil
+		let latestDeviceMetrics = includeDeviceMetrics ? PhonePerf.work("row.battery") { node.latestDeviceMetrics } : nil
 		batteryLevel = latestDeviceMetrics?.batteryLevel
 		hasDeviceMetrics = latestDeviceMetrics != nil
-		let latestPosition = includePosition ? node.latestPosition : nil
+		let latestPosition = includePosition ? PhonePerf.work("row.position") { node.latestPosition } : nil
 		hasPosition = latestPosition != nil
 		latestNodeCoordinate = latestPosition?.nodeCoordinate
-		hasEnvironmentMetrics = includeLogAvailability ? node.hasEnvironmentMetrics : false
-		hasDetectionSensorMetrics = includeLogAvailability ? node.hasDetectionSensorMetrics : false
-		hasTraceRoutes = includeLogAvailability ? node.hasTraceRoutes : false
+		hasEnvironmentMetrics = includeLogAvailability ? PhonePerf.work("row.environment") { node.hasEnvironmentMetrics } : false
+		hasDetectionSensorMetrics = includeLogAvailability ? PhonePerf.work("row.sensor") { node.hasDetectionSensorMetrics } : false
+		hasTraceRoutes = includeLogAvailability ? PhonePerf.work("row.traceroute") { node.hasTraceRoutes } : false
 		airQualityAQI = Self.displayedAirQualityAQI(node.airQualityAQI, expiry: node.airQualityAQIExpiry)
 	}
 
@@ -311,7 +316,7 @@ struct NodeListItem: View {
 		// bulk deletes leave zombies that `isDeleted` doesn't flag) can't fault. Only the first
 		// appearance reads the live node, and only while it's still valid.
 		if rowSummary != nil || (node.modelContext != nil && !node.isDeleted) {
-			let summary = rowSummary ?? NodeListRowSummary(node: node)
+			let summary = rowSummary ?? PhonePerf.work("row.summary") { NodeListRowSummary(node: node) }
 			rowContent(summary)
 				.onAppear {
 					if rowSummary == nil {
@@ -487,7 +492,7 @@ struct NodeListItem: View {
 			// last-heard or heard-on-current-LoRa change, or the row reappearing, and must refresh
 			// all snapshotted fields.
 			if refreshGate.shouldRefresh() {
-				rowSummary = NodeListRowSummary(node: node)
+				rowSummary = PhonePerf.work("row.summary") { NodeListRowSummary(node: node) }
 			}
 			// Nothing else rebuilds the row as time passes, so hide the AQI when it expires.
 			guard await NodeListRowSummary.sleepUntilAirQualityExpires(node) else { return }
