@@ -242,8 +242,14 @@ jobs:
         # Build 27 (December 16) reused 696 of 697 compile tasks from the cache, and the archive
         # still took 25 minutes, so most of the time is elsewhere.
         if: ${{ !cancelled() }}
+        # Build 28's version printed nothing: it waited for a "Build Timing Summary" heading.
+        # Now: any "<task> | <n> seconds" line, and how many of each task the archive ran.
         run: |
-          sed -n '/Build Timing Summary/,$p' "$RUNNER_TEMP/xcodebuild.log" | grep -E 'seconds' | sort -t'|' -k2 -rn | head -25 || true
+          log="$RUNNER_TEMP/xcodebuild.log"
+          echo "── timing lines ($(grep -c -i 'timing summary' "$log" || true) headings) ──"
+          grep -E '\| *[0-9]+(\.[0-9]+)? seconds' "$log" | sort -t'|' -k2 -rn | head -30 || true
+          echo "── tasks the archive ran ──"
+          grep -oE '^[A-Z][A-Za-z]+ ' "$log" | sort | uniq -c | sort -rn | head -25 || true
 
       - name: How much the compilation cache did
         id: cas
