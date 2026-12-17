@@ -166,6 +166,9 @@ struct MetadataConfigForm<M: ConfigFormMessage, Leading: View, Trailing: View>: 
 		// A toggle style rather than .tint, which would also turn destructive buttons blue.
 		.toggleStyle(SwitchToggleStyle(tint: .accentColor))
 		.dismissesKeyboardOnScroll()
+		// Meshtastic Perf only: e.g. "config.deviceconfig", so a settings page is not filed
+		// under whatever page the meter last saw.
+		.perfScroll("config." + String(describing: M.self).lowercased())
 		.safeAreaInset(edge: .bottom, alignment: .center) {
 			HStack(spacing: 0) {
 				if let confirmationMessage {

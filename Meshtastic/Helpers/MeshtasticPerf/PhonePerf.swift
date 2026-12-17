@@ -86,6 +86,10 @@ extension View {
 private struct PerfScrollModifier: ViewModifier {
     let page: String
     let size: [String: Int]
+    /// A tab TabView keeps alive off screen still lays out: build 27 filed 3.9 s of Device
+    /// Config, during a radio reboot, as Connect scrolling because the hidden Connect list
+    /// shifted when its connection rows changed. Only an on-screen page's offset counts.
+    @State private var onScreen = false
 
     func body(content: Content) -> some View {
         content.onScrollPhaseChange { old, new in
@@ -99,11 +103,15 @@ private struct PerfScrollModifier: ViewModifier {
         // appeared in a report, so their phases never arrived. The offset moving starts the
         // meter for a page that has not reported a phase; 0.3 s without movement ends it.
         .onScrollGeometryChange(for: CGFloat.self, of: { $0.contentOffset.y }) { old, new in
-            if old != new { PhonePerfMeter.shared.scrollMoved(page: page, size: size) }
+            if old != new, onScreen { PhonePerfMeter.shared.scrollMoved(page: page, size: size) }
         }
+        .onAppear { onScreen = true }
         // A scroll view that leaves mid-scroll (a tab switch while it still glides) never says
         // idle; without this the meter kept "scrolling" Trim for 41 s of Recordings (build 326).
-        .onDisappear { PhonePerfMeter.shared.scrollEnded(page: page) }
+        .onDisappear {
+            onScreen = false
+            PhonePerfMeter.shared.scrollEnded(page: page)
+        }
     }
 }
 
