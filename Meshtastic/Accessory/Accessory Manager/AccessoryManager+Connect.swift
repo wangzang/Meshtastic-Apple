@@ -201,11 +201,13 @@ extension AccessoryManager {
 				// streaming: the radio would restart the node DB from the top and the two dumps
 				// would interleave (slow connects, duplicate processing). If nodes are already
 				// arriving, treat the request as delivered and let Step 5a's gate do the waiting.
-				if case .retrievingDatabase(let nodeCount) = self.state, nodeCount > 0 {
-					Logger.transport.info("🔗👟 [Connect] Step 5: node dump already streaming (\(nodeCount) nodes) — not re-requesting")
+				if case .retrievingDatabase = self.state, self.nodeDatabaseReceived > 0 {
+					Logger.transport.info("🔗👟 [Connect] Step 5: node dump already streaming (\(self.nodeDatabaseReceived) nodes) — not re-requesting")
 					return
 				}
 				Logger.transport.info("🔗👟 [Connect] Step 5: Send wantConfig (database)")
+				self.nodeDatabaseReceived = 0
+				self.nodeDatabaseProgressShownAt = nil
 				self.updateState(.retrievingDatabase(nodeCount: 0))
 				self.allowDisconnect = true
 

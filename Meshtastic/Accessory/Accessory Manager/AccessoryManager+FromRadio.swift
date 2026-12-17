@@ -425,9 +425,15 @@ extension AccessoryManager {
 			}
 		}
 
-		// Bump the nodeCount
-		if case let .retrievingDatabase(nodeCount: nodeCount) = self.state {
-			updateState(.retrievingDatabase(nodeCount: nodeCount+1))
+		// Bump the nodeCount. The published state follows only as often as NodeDatabaseProgress
+		// allows: every view observing this manager redraws when it changes.
+		if case .retrievingDatabase = self.state {
+			nodeDatabaseReceived += 1
+			let now = Date.now
+			if NodeDatabaseProgress.shouldShow(lastShownAt: nodeDatabaseProgressShownAt, now: now) {
+				nodeDatabaseProgressShownAt = now
+				updateState(.retrievingDatabase(nodeCount: nodeDatabaseReceived))
+			}
 		}
 
 	}

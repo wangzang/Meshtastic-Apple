@@ -348,6 +348,11 @@ class AccessoryManager: ObservableObject, MqttClientProxyManagerDelegate {
 	var packetsSent: Int = 0
 	var packetsReceived: Int = 0
 
+	/// Nodes received so far in the node database download. Not @Published: `state` carries a
+	/// copy for the Connect page's progress bar, refreshed as `NodeDatabaseProgress` allows.
+	var nodeDatabaseReceived = 0
+	var nodeDatabaseProgressShownAt: Date?
+
 	/// Rolling estimate of inbound mesh-packet rate. Drives `isHighMeshTraffic`, which the map reads
 	/// to pause the trace-route 3D flyover when live traffic would make the flythrough janky. Fed one
 	/// `recordInboundPacket()` per inbound mesh packet in `processFromRadio`; the monitor self-starts
@@ -1668,5 +1673,18 @@ extension AccessoryManager {
 		} catch {
 			Logger.data.error("🚫 Failed to persist passive beacon: \(error.localizedDescription, privacy: .public)")
 		}
+	}
+}
+
+/// During the node database download `state` counted every node, and `state` is published, so
+/// every view observing AccessoryManager redrew once per node, on hidden tabs too. On a mesh of
+/// several hundred nodes that kept the main thread busy for the whole download. The count is
+/// kept in `nodeDatabaseReceived`; `state` gets the first node and then at most `interval` apart.
+enum NodeDatabaseProgress {
+	static let interval: TimeInterval = 0.25
+
+	static func shouldShow(lastShownAt: Date?, now: Date) -> Bool {
+		guard let lastShownAt else { return true }
+		return now.timeIntervalSince(lastShownAt) >= interval
 	}
 }
