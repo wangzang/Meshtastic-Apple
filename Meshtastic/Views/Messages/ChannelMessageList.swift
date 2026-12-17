@@ -332,7 +332,10 @@ struct ChannelMessageList: View {
 				NotificationCenter.default.publisher(for: .meshMessagesDidChange)
 					.debounce(for: .milliseconds(300), scheduler: DispatchQueue.main)
 			) { _ in
-				loadMessages(markReadAfterLoad: routerIsShowingThisChannel())
+				// While another tab is showing, a reload would redraw every row for nobody to see.
+				// The task above reloads when this tab is shown again.
+				guard routerIsShowingThisChannel() else { return }
+				loadMessages(markReadAfterLoad: true)
 			}
 			.onChange(of: messageToHighlight) { scrollToHighlighted(scrollView) }
 			.onChange(of: messageFieldFocused) {
