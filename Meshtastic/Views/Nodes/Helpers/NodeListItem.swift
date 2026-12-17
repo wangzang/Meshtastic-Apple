@@ -158,17 +158,15 @@ struct NodeListRowSummary {
 
 		// The node keeps its latest battery reading, so the row doesn't search telemetry for it.
 		batteryLevel = includeDeviceMetrics ? node.batteryLevel : nil
-		let latestPosition = includePosition ? PhonePerf.work("row.position") { node.latestPosition } : nil
-		hasPosition = latestPosition != nil
-		latestNodeCoordinate = latestPosition?.nodeCoordinate
-		hasEnvironmentMetrics = includeLogAvailability ? PhonePerf.work("row.environment") { node.hasEnvironmentMetrics } : false
-		hasDetectionSensorMetrics = includeLogAvailability ? PhonePerf.work("row.sensor") { node.hasDetectionSensorMetrics } : false
-		hasTraceRoutes = includeLogAvailability ? PhonePerf.work("row.traceroute") { node.hasTraceRoutes } : false
-		// The device metrics icon only shows beside another log's icon, so look only then.
-		let hasOtherLogs = hasPosition || hasEnvironmentMetrics || hasDetectionSensorMetrics || hasTraceRoutes
-		hasDeviceMetrics = includeLogAvailability && hasOtherLogs
-			? PhonePerf.work("row.devicemetrics") { node.hasDeviceMetrics }
-			: false
+		// Searching the node's logs is most of a row's cost, so a row scrolled back into view
+		// reuses what it found while the node hasn't been heard from since.
+		let lookups = NodeRowLookups.lookUp(node, includePosition: includePosition, includeLogAvailability: includeLogAvailability)
+		hasPosition = lookups.hasPosition
+		latestNodeCoordinate = lookups.latestNodeCoordinate
+		hasEnvironmentMetrics = lookups.hasEnvironmentMetrics
+		hasDetectionSensorMetrics = lookups.hasDetectionSensorMetrics
+		hasTraceRoutes = lookups.hasTraceRoutes
+		hasDeviceMetrics = lookups.hasDeviceMetrics
 		airQualityAQI = Self.displayedAirQualityAQI(node.airQualityAQI, expiry: node.airQualityAQIExpiry)
 	}
 

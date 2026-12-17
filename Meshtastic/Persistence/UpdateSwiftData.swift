@@ -87,6 +87,8 @@ extension MeshPackets {
 			if let node = try modelContext.fetch(descriptor).first {
 				node.positions = []
 				try modelContext.save()
+				// Node rows remember which logs a node has; let them look again.
+				Task { @MainActor in NodeRowLookups.forgetAll() }
 				return true
 			}
 		} catch {
@@ -110,6 +112,8 @@ extension MeshPackets {
 					modelContext.delete(entity)
 				}
 				try modelContext.save()
+				// Node rows remember which logs a node has; let them look again.
+				Task { @MainActor in NodeRowLookups.forgetAll() }
 				return true
 			}
 		} catch {
