@@ -316,8 +316,9 @@ private struct FilteredNodeList: View {
 	/// Kept in view state so a controller swap invalidates this task until SwiftUI remounts the
 	/// list against the new root `.modelContainer` and `databaseResetID`.
 	@State private var boundContainerGeneration = PersistenceController.shared.containerGeneration
-	/// Holds the list's order while it scrolls. See `NodeListScrollHold`.
-	@State private var scrollHold = NodeListScrollHold()
+	/// Holds the list's order while it scrolls. See `NodeListScrollHold`. Kept in a class so a
+	/// scroll starting or stopping doesn't redraw the list: only the refresh loop reads it.
+	@State private var scrollHold = NodeListScrollHoldBox()
 
 	var connectedNode: NodeInfoEntity?
 	@Binding var isPresentingDeleteNodeAlert: Bool
@@ -490,10 +491,10 @@ private struct FilteredNodeList: View {
 		.perfScroll("nodes", size: ["nodes": displayedNodes.count])
 		.onNodeListScrollPhaseChange { isScrolling in
 			// The cadence task below catches up once the list has been still a moment.
-			scrollHold.phaseChanged(isScrolling: isScrolling, now: .now)
+			scrollHold.hold.phaseChanged(isScrolling: isScrolling, now: .now)
 		}
 		.onDisappear {
-			scrollHold = NodeListScrollHold()
+			scrollHold.hold = NodeListScrollHold()
 		}
 		.task(id: router.selectedTab) {
 			// Recompute the displayed list on a gentle cadence instead of inside `body`.
@@ -510,7 +511,7 @@ private struct FilteredNodeList: View {
 			while !Task.isCancelled {
 				try? await Task.sleep(for: .milliseconds(350))
 				if router.selectedTab == .nodes,
-				   scrollHold.shouldRefresh(now: .now) {
+				   scrollHold.hold.shouldRefresh(now: .now) {
 					refreshDisplayedNodes()
 				} else {
 					purgeDeadDisplayedNodes()
@@ -781,6 +782,11 @@ struct NodeListScrollHold {
 		guard let lastActivity else { return true }
 		return now.timeIntervalSince(lastActivity) >= (isScrolling ? Self.maxHold : Self.restDelay)
 	}
+}
+
+/// See `FilteredNodeList.scrollHold`.
+final class NodeListScrollHoldBox {
+	var hold = NodeListScrollHold()
 }
 
 private extension View {

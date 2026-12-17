@@ -130,6 +130,8 @@ struct NodeListItemCompact: View {
 		// Memoized value-type snapshot; rendered from instead of re-reading the live @Model on every
 		// body re-evaluation, so a retained row can't fault on a deleted/zombie node. See NodeListItem.
 		@State private var rowSummary: NodeListRowSummary?
+		/// The snapshot the row first drew with. See `NodeRowFirstSnapshot`.
+		@State private var firstSnapshot = NodeRowFirstSnapshot()
 		@State private var refreshGate = NodeListRowRefreshGate()
 		var isDirectlyConnected: Bool
 		var connectedNode: Int64
@@ -166,13 +168,29 @@ struct NodeListItemCompact: View {
 		return lines
 	}
 
-	private func rebuildSummary() {
-		rowSummary = NodeListRowSummary(
+	private func makeSummary() -> NodeListRowSummary {
+		NodeListRowSummary(
 			node: node,
 			includeDeviceMetrics: shouldShowPower || shouldShowTelemetry,
 			includePosition: shouldShowTelemetry || (shouldShowLocation && connectedNode != node.num),
 			includeLogAvailability: shouldShowTelemetry
 		)
+	}
+
+	/// The first snapshot, read from the live node only while it's still valid.
+	private func firstSummaryIfLive() -> NodeListRowSummary? {
+		guard node.modelContext != nil && !node.isDeleted else { return nil }
+		let summary = makeSummary()
+		firstSnapshot.summary = summary
+		return summary
+	}
+
+	/// Redraws the row with a new snapshot only if something in it changed.
+	private func rebuildSummary() {
+		let fresh = makeSummary()
+		if fresh != (rowSummary ?? firstSnapshot.summary) {
+			rowSummary = fresh
+		}
 	}
 
 	var body: some View {
@@ -181,19 +199,8 @@ struct NodeListItemCompact: View {
 		// the live @Model, so a row retained past the node's deletion (bulk deletes leave zombies
 		// that `isDeleted` doesn't flag) can't fault. Only the first appearance reads the live node,
 		// and only while it's still valid. See NodeListItem for the full explanation.
-		if rowSummary != nil || (node.modelContext != nil && !node.isDeleted) {
-			let summary = rowSummary ?? NodeListRowSummary(
-				node: node,
-				includeDeviceMetrics: shouldShowPower || shouldShowTelemetry,
-				includePosition: shouldShowTelemetry || (shouldShowLocation && connectedNode != node.num),
-				includeLogAvailability: shouldShowTelemetry
-			)
+		if let summary = rowSummary ?? firstSnapshot.summary ?? firstSummaryIfLive() {
 			rowContent(summary)
-				.onAppear {
-					if rowSummary == nil {
-						rowSummary = summary
-					}
-				}
 		} else {
 			EmptyView()
 		}

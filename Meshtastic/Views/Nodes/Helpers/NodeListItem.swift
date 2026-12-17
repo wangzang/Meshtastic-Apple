@@ -48,7 +48,20 @@ struct NodeRowRefreshKey: Equatable {
 	}
 }
 
-struct NodeListRowSummary {
+/// A node row's first snapshot. A class, so keeping it doesn't draw the row a second time the
+/// way setting the row's `@State` did. A later snapshot goes in `@State`, which redraws the row,
+/// and only when something in it changed.
+final class NodeRowFirstSnapshot {
+	var summary: NodeListRowSummary?
+}
+
+struct NodeListRowSummary: Equatable {
+	/// A position as plain numbers, so the summary can be compared.
+	struct Coordinate: Equatable {
+		let latitude: Double
+		let longitude: Double
+	}
+
 	#if DEBUG
 	@MainActor static var testInitializationObserver: (() -> Void)?
 	#endif
@@ -86,7 +99,10 @@ struct NodeListRowSummary {
 	/// Only looked up when the node has another log, the only time its icon shows.
 	let hasDeviceMetrics: Bool
 	let hasPosition: Bool
-	let latestNodeCoordinate: CLLocationCoordinate2D?
+	private let latestNodePosition: Coordinate?
+	var latestNodeCoordinate: CLLocationCoordinate2D? {
+		latestNodePosition.map { CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude) }
+	}
 	let hasEnvironmentMetrics: Bool
 	let hasDetectionSensorMetrics: Bool
 	let hasTraceRoutes: Bool
@@ -162,7 +178,7 @@ struct NodeListRowSummary {
 		// reuses what it found while the node hasn't been heard from since.
 		let lookups = NodeRowLookups.lookUp(node, includePosition: includePosition, includeLogAvailability: includeLogAvailability)
 		hasPosition = lookups.hasPosition
-		latestNodeCoordinate = lookups.latestNodeCoordinate
+		latestNodePosition = lookups.latestNodeCoordinate.map { Coordinate(latitude: $0.latitude, longitude: $0.longitude) }
 		hasEnvironmentMetrics = lookups.hasEnvironmentMetrics
 		hasDetectionSensorMetrics = lookups.hasDetectionSensorMetrics
 		hasTraceRoutes = lookups.hasTraceRoutes
@@ -289,12 +305,38 @@ struct NodeListItem: View {
 	@Bindable var node: NodeInfoEntity
 	/// The memoized value-type snapshot the row renders from. Captured while the node is live and
 	/// never re-derived from the live model during a plain re-evaluation, so a retained row can't
-	/// fault on a zombie @Model. Refreshed (guarded) when the node's `lastHeard` changes.
+	/// fault on a zombie @Model. Refreshed (guarded) when the node's `lastHeard` changes or the
+	/// row comes back into view, and set only when the refresh found something new.
 	@State private var rowSummary: NodeListRowSummary?
+	/// The snapshot the row first drew with. See `NodeRowFirstSnapshot`.
+	@State private var firstSnapshot = NodeRowFirstSnapshot()
 	@State private var refreshGate = NodeListRowRefreshGate()
 	var isDirectlyConnected: Bool
 	var connectedNode: Int64
 	var modemPreset: ModemPresets = ModemPresets(rawValue: UserDefaults.modemPreset) ?? ModemPresets.longFast
+
+	private func makeSummary() -> NodeListRowSummary {
+		PhonePerf.work("row.summary") { NodeListRowSummary(node: node) }
+	}
+
+	/// The first snapshot, read from the live node only while it's still valid.
+	private func firstSummaryIfLive() -> NodeListRowSummary? {
+		guard node.modelContext != nil && !node.isDeleted else { return nil }
+		let summary = makeSummary()
+		firstSnapshot.summary = summary
+		return summary
+	}
+
+	/// Redraws the row with a new snapshot only if something in it changed.
+	private func refreshSummary() {
+		let fresh = makeSummary()
+		if fresh != (rowSummary ?? firstSnapshot.summary) {
+			rowSummary = fresh
+		} else {
+			// Meshtastic Perf: a refresh that found nothing new and didn't redraw the row.
+			PhonePerf.body("row.unchanged")
+		}
+	}
 
 	func locationData(for nodeCoordinate: CLLocationCoordinate2D?) -> (nodeLocation: CLLocation, myLocation: CLLocation)? {
 		guard let nodeCoordinate else {
@@ -318,14 +360,9 @@ struct NodeListItem: View {
 		// @Model, so a row retained past the node's deletion (nodes/positions are pruned constantly;
 		// bulk deletes leave zombies that `isDeleted` doesn't flag) can't fault. Only the first
 		// appearance reads the live node, and only while it's still valid.
-		if rowSummary != nil || (node.modelContext != nil && !node.isDeleted) {
-			let summary = rowSummary ?? PhonePerf.work("row.summary") { NodeListRowSummary(node: node) }
-			rowContent(summary)
-				.onAppear {
-					if rowSummary == nil {
-						rowSummary = summary
-					}
-				}
+		if let summary = rowSummary ?? firstSnapshot.summary ?? firstSummaryIfLive() {
+			// Meshtastic Perf: how long building the row's views takes.
+			PhonePerf.work("row.body") { rowContent(summary) }
 		} else {
 			EmptyView()
 		}
@@ -341,6 +378,8 @@ struct NodeListItem: View {
 		let cachedHasTraceRoutes = summary.hasTraceRoutes
 		let cachedHasLogs = cachedHasPositions || cachedHasEnvironmentMetrics || cachedHasDetectionSensorMetrics || cachedHasTraceRoutes
 		let statusMessage = summary.statusMessage
+		// Meshtastic Perf: how long the VoiceOver text takes; it's built on every draw.
+		let accessibilityText: String = PhonePerf.work("row.a11y") { accessibilityDescription(summary, cachedLocationData: cachedLocationData) }
 		// A plain VStack — NOT LazyVStack. A LazyVStack reports inconsistent self-sized
 		// heights when measured inside a List cell (it sizes lazily from a scroll viewport),
 		// which sends UICollectionViewCompositionalLayout into a recursive layout loop and
@@ -495,14 +534,14 @@ struct NodeListItem: View {
 			// last-heard or heard-on-current-LoRa change, or the row reappearing, and must refresh
 			// all snapshotted fields.
 			if refreshGate.shouldRefresh() {
-				rowSummary = PhonePerf.work("row.summary") { NodeListRowSummary(node: node) }
+				refreshSummary()
 			}
 			// Nothing else rebuilds the row as time passes, so hide the AQI when it expires.
 			guard await NodeListRowSummary.sleepUntilAirQualityExpires(node) else { return }
-			rowSummary = NodeListRowSummary(node: node)
+			refreshSummary()
 		}
 		.accessibilityElement(children: .ignore)
-		.accessibilityLabel(accessibilityDescription(summary, cachedLocationData: cachedLocationData))
+		.accessibilityLabel(accessibilityText)
 	}
 }
 
