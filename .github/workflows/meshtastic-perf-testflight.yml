@@ -514,6 +514,7 @@ jobs:
                       internal = beta[0]['attributes'].get('internalBuildState') if beta else None
                   else:
                       state, internal = 'not listed yet', None
+                  shown = internal
                   if state == 'VALID':
                       # Builds 34 and 35 showed no internal state for about an hour after they
                       # were valid. The included record may come back empty, so ask for the
@@ -525,10 +526,15 @@ jobs:
                       except Exception as e:
                           direct_state = f'not read ({e})'
                       if direct_state != internal:
-                          internal = direct_state if direct_state in ready | stuck else f'{internal} (direct: {direct_state})'
-                  now = (state, internal)
+                          # Name both answers, so a log shows which one saw the change first.
+                          if direct_state in ready | stuck:
+                              shown = f'{direct_state} (direct; included: {internal})'
+                              internal = direct_state
+                          else:
+                              shown = f'{internal} (direct: {direct_state})'
+                  now = (state, shown)
                   if now != last:
-                      print(f"{time.strftime('%H:%M:%S', time.gmtime())} UTC build {number}: processing {state}, internal TestFlight {internal}")
+                      print(f"{time.strftime('%H:%M:%S', time.gmtime())} UTC build {number}: processing {state}, internal TestFlight {shown}")
                       last = now
                   if state == 'VALID' and 0 <= notes_tries < 3:
                       notes_tries = -1 if fill_what_to_test(found['data'][0]['id']) else notes_tries + 1
