@@ -317,6 +317,9 @@ class AccessoryManager: ObservableObject, MqttClientProxyManagerDelegate {
 	/// fresh app launch clears this.
 	var autoReconnectSuspendedForSession = false
 	var userRequestedConnectionCancellation = false
+	/// A network radio whose connection dropped while the app was in the background.
+	/// It is connected again when the app comes back to the front.
+	var reconnectWhenActive: Device?
 
 	/// True while a device switch (backup → clear → restore → connect) is in flight.
 	/// Suppresses the discovery restart in `closeConnection()` and auto-connect on
@@ -931,6 +934,7 @@ class AccessoryManager: ObservableObject, MqttClientProxyManagerDelegate {
 			
 		case .error(let error), .errorWithoutReconnect(let error):
 			Task {
+				let droppedDevice = self.activeConnection?.device
 				// Figure out if we'll reconnect
 				if case .errorWithoutReconnect = event {
 					shouldAutomaticallyConnectToPreferredPeripheralAfterError = false
@@ -962,6 +966,9 @@ class AccessoryManager: ObservableObject, MqttClientProxyManagerDelegate {
 					// we're in the midst of a reconnection flow
 					if !(await self.connectionStepper?.isRunning ?? false) {
 						updateState(.discovering)
+					}
+					if let droppedDevice {
+						reconnectDroppedNetworkRadio(droppedDevice)
 					}
 				}
 			}
@@ -1582,6 +1589,13 @@ extension AccessoryManager {
 		if let connection = self.activeConnection?.connection {
 			Logger.transport.info("[AccessoryManager] informing active connection that we are entering the background")
 			Task { await connection.appDidEnterBackground() }
+			// Discovery keeps running so a dropped Bluetooth link can be found again. Connected
+			// over the network, a Bluetooth scan finds nothing the app will use, and iOS wakes
+			// the app for every radio that advertises nearby.
+			if self.activeConnection?.device.transportType != .ble,
+			   let bleTransport = transportForType(.ble) as? BLETransport {
+				Task { await bleTransport.pauseScanningForBackground() }
+			}
 		} else {
 			Logger.transport.info("[AccessoryManager] suspending scanning while in the background")
 			stopDiscovery()
@@ -1589,7 +1603,14 @@ extension AccessoryManager {
 	}
 	
 	func appDidBecomeActive() {
+		if let bleTransport = transportForType(.ble) as? BLETransport {
+			Task { await bleTransport.resumeScanningForForeground() }
+		}
 		if self.state == .uninitialized { return }
+		if let device = reconnectWhenActive {
+			reconnectWhenActive = nil
+			reconnectDroppedNetworkRadio(device)
+		}
 		if let connection = self.activeConnection?.connection {
 			Logger.transport.info("[AccessoryManager] informing previously active connection that we are active again")
 			Task { await connection.appDidBecomeActive() }
@@ -1599,6 +1620,28 @@ extension AccessoryManager {
 				self.startDiscovery()
 			}
 		}
+	}
+}
+
+extension AccessoryManager {
+	/// iOS closes a suspended app's network connections. Reconnecting otherwise waits for
+	/// discovery to report the radio again, which never happens for a typed-in address, and a
+	/// search started while the app was suspended may not report anything. So a dropped network
+	/// radio is connected again directly; in the background, once the app is in front again.
+	func reconnectDroppedNetworkRadio(_ device: Device) {
+		guard device.transportType == .tcp,
+			  shouldAutomaticallyConnectToPreferredPeripheralAfterError,
+			  !userRequestedConnectionCancellation,
+			  !autoReconnectSuspendedForSession,
+			  !isSwitchingDevices,
+			  UserDefaults.autoconnectOnDiscovery,
+			  UserDefaults.preferredPeripheralId == device.id.uuidString else { return }
+		if isInBackground {
+			reconnectWhenActive = device
+			return
+		}
+		Logger.transport.info("🔗 [Accessory] Reconnecting to dropped network radio \(device.name, privacy: .private)")
+		connectToPreferredDevice(device: device)
 	}
 }
 

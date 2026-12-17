@@ -62,6 +62,9 @@ actor BLETransport: Transport {
 
 	private var cleanupTask: Task<Void, Never>?
 	private var scanningPausedForConnection = false
+	/// Set while the app is in the background and connected over the network. Scanning then finds
+	/// nothing the app will use, and iOS wakes the app for each radio that advertises nearby.
+	private var scanningPausedForBackground = false
 	private let discoverySetupHandler: (@Sendable () async -> Void)?
 	private let restoredNodeNames: @Sendable (Int64) async -> (longName: String?, shortName: String?)
 
@@ -174,7 +177,7 @@ actor BLETransport: Transport {
 				try await self.setupCompleteGate.wait()
 				await self.discoverySetupHandler?()
 				
-				if await !self.restoreInProgress && !self.scanningPausedForConnection {
+				if await !self.restoreInProgress && !self.scanningPausedForConnection && !self.scanningPausedForBackground {
 					centralManager.scanForPeripherals(withServices: [meshtasticServiceCBUUID], options: [CBCentralManagerScanOptionAllowDuplicatesKey: true])
 					
 					let peripherals = await self.discoveredPeripherals.values.map({$0.peripheral})
@@ -255,7 +258,8 @@ actor BLETransport: Transport {
 			
 			if self.discoveredDeviceContinuation != nil,
 			   !restoreInProgress,
-			   !scanningPausedForConnection {
+			   !scanningPausedForConnection,
+			   !scanningPausedForBackground {
 				// We have someone already subscribed to our discovery event stream.
 				// Likely a powerOff event occcurred and need to now restore scanning.
 				central.scanForPeripherals(withServices: [meshtasticServiceCBUUID], options: [CBCentralManagerScanOptionAllowDuplicatesKey: true])
@@ -360,7 +364,29 @@ actor BLETransport: Transport {
 	private func resumeScanningIfPaused() {
 		guard scanningPausedForConnection else { return }
 		scanningPausedForConnection = false
-		guard discoveredDeviceContinuation != nil,
+		guard !scanningPausedForBackground,
+			  discoveredDeviceContinuation != nil,
+			  centralManager?.state == .poweredOn,
+			  !restoreInProgress else { return }
+		centralManager.scanForPeripherals(
+			withServices: [meshtasticServiceCBUUID],
+			options: [CBCentralManagerScanOptionAllowDuplicatesKey: true]
+		)
+	}
+
+	/// Stops scanning while the app is in the background and connected some other way.
+	func pauseScanningForBackground() {
+		scanningPausedForBackground = true
+		guard centralManager?.isScanning == true else { return }
+		centralManager.stopScan()
+	}
+
+	/// Scans again once the app is in front, unless a connection attempt has its own pause.
+	func resumeScanningForForeground() {
+		guard scanningPausedForBackground else { return }
+		scanningPausedForBackground = false
+		guard !scanningPausedForConnection,
+			  discoveredDeviceContinuation != nil,
 			  centralManager?.state == .poweredOn,
 			  !restoreInProgress else { return }
 		centralManager.scanForPeripherals(
