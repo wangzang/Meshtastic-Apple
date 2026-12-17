@@ -84,6 +84,7 @@ struct ChannelMessageRow: View {
 		// the message is no longer live; the List drops it on its next rebuild. Mirrors the NodeListItem
 		// guard.
 		if message.modelContext != nil && !message.isDeleted {
+			let _ = PhonePerf.body(ChannelRowRedraw.cause(message))
 			rowContent
 		} else {
 			EmptyView()
@@ -209,5 +210,31 @@ struct ChannelMessageRow: View {
 				.padding(.horizontal, 4)
 		)
 		.animation(.easeInOut(duration: 0.3), value: messageToHighlight)
+	}
+}
+
+/// Meshtastic Perf: why a channel message row drew again. Compares the sender and message fields
+/// the row shows with what it showed last time. "same" means something else woke it.
+@MainActor enum ChannelRowRedraw {
+	private static var last: [Int64: (sender: Int, message: Int)] = [:]
+
+	static func cause(_ message: MessageEntity) -> String {
+		let user = message.fromUser
+		var sender = Hasher()
+		sender.combine(user?.num)
+		sender.combine(user?.shortName)
+		sender.combine(user?.displayLongName)
+		sender.combine(user?.userId)
+		var fields = Hasher()
+		fields.combine(message.messagePayload)
+		fields.combine(message.messageTimestamp)
+		fields.combine(message.replyID)
+		fields.combine(message.portNum)
+		let now = (sender: sender.finalize(), message: fields.finalize())
+		defer { last[message.messageId] = now }
+		guard let before = last[message.messageId] else { return "ChannelMessageRow.first" }
+		if before.sender != now.sender { return "ChannelMessageRow.sender" }
+		if before.message != now.message { return "ChannelMessageRow.message" }
+		return "ChannelMessageRow.same"
 	}
 }
