@@ -39,7 +39,9 @@ class MeshtasticAppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificat
 		MeshtasticPerf.launched(options: launchOptions)
 		locationsHandler.startLocationUpdates(perfReason: "launch")
 		// If a background activity session was previously active, reinstantiate it after the background launch.
-		if locationsHandler.backgroundActivity {
+		// Not while the app isn't allowed location: the session still shows the location arrow, with
+		// nothing to deliver.
+		if locationsHandler.backgroundActivity, locationsHandler.manager.authorizationStatus.allowsLocationUse {
 			locationsHandler.backgroundActivity = true
 		}
 		// Initialize TAK Server if enabled
