@@ -477,6 +477,8 @@ struct PhonePerfLedger {
     static let maxFrameGap = 1.0
     static let worstKept = 8
     static let frameNamesKept = 12
+    /// The server refuses a page with more view or work names than this, and with it the report.
+    static let pageNamesKept = 64
 
     private(set) var pages: [String: PhonePerfPage] = [:]
     private(set) var activePage: String?
@@ -568,6 +570,16 @@ struct PhonePerfLedger {
             p.hitchMs = (p.hitchMs * 10).rounded() / 10
             p.worstMs = (p.worstMs * 10).rounded() / 10
             p.worst.sort { $0.ms > $1.ms }
+            if p.bodies.count > Self.pageNamesKept {
+                p.bodies = Dictionary(uniqueKeysWithValues: p.bodies
+                    .sorted { $0.value != $1.value ? $0.value > $1.value : $0.key < $1.key }
+                    .prefix(Self.pageNamesKept).map { ($0.key, $0.value) })
+            }
+            if p.work.count > Self.pageNamesKept {
+                p.work = Dictionary(uniqueKeysWithValues: p.work
+                    .sorted { $0.value.ms != $1.value.ms ? $0.value.ms > $1.value.ms : $0.key < $1.key }
+                    .prefix(Self.pageNamesKept).map { ($0.key, $0.value) })
+            }
             return p
         }.sorted { $0.page < $1.page }
     }
