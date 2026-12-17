@@ -154,6 +154,16 @@ jobs:
           /usr/libexec/PlistBuddy -c "Add :MeshtasticPerfUploadKey string $MESHTASTIC_PERF_UPLOAD_KEY" "$plist" >/dev/null
           echo "Report key added."
 
+      - name: Restore Swift package checkouts
+        # Fetching the packages took 2.5 to 7 minutes a build. Kept by Package.resolved; after a
+        # pin changes, the last set is the start and only the change is fetched. Added December 16.
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/spm
+          key: spm-${{ runner.os }}-${{ hashFiles('Meshtastic.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
+          restore-keys: |
+            spm-${{ runner.os }}-
+
       - name: Resolve Swift packages
         # On its own, with all its output: on December 15 the archive stopped at "Could not
         # resolve package dependencies:" and the filtered log hid which package and why.
@@ -162,6 +172,7 @@ jobs:
             xcodebuild -resolvePackageDependencies \
               -workspace Meshtastic.xcworkspace \
               -scheme Meshtastic \
+              -clonedSourcePackagesDirPath "$RUNNER_TEMP/spm" \
               -skipPackagePluginValidation -skipMacroValidation && exit 0
             echo "::warning::Package resolution failed (attempt $attempt)"
             sleep 20
@@ -200,6 +211,7 @@ jobs:
             -configuration Release \
             -destination 'generic/platform=iOS' \
             -archivePath "$archive" \
+            -clonedSourcePackagesDirPath "$RUNNER_TEMP/spm" \
             -skipPackagePluginValidation -skipMacroValidation \
             -showBuildTimingSummary \
             DEVELOPMENT_TEAM="$TEAM_ID" \
