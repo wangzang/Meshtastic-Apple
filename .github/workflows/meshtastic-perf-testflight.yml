@@ -367,11 +367,12 @@ jobs:
   processing:
     # Waits on Linux for Apple to process the upload, as BoatPuck's TestFlight workflow does, so
     # the Mac is let go as soon as the upload is done. Green means the build can be installed by
-    # the internal testers; red means Apple refused it or took over 25 minutes.
+    # the internal testers; red means Apple refused it or took over 60 minutes. Build 34 was
+    # valid in 3 minutes but open to testers only 46 minutes later.
     needs: testflight
     if: ${{ always() && (inputs.wait_for_build || needs.testflight.outputs.uploaded == 'true') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 65
     steps:
       - name: Install the JWT library
         run: python3 -m pip install --quiet 'pyjwt[crypto]==2.10.1'
@@ -411,7 +412,7 @@ jobs:
           [app] = get('/v1/apps', **{'filter[bundleId]': os.environ['BUNDLE_ID_PREFIX'], 'fields[apps]': 'name'})['data']
           ready = {'IN_BETA_TESTING', 'READY_FOR_BETA_TESTING'}
           stuck = {'PROCESSING_EXCEPTION', 'MISSING_EXPORT_COMPLIANCE', 'EXPIRED'}
-          deadline, last = time.time() + 25 * 60, None
+          deadline, last = time.time() + 60 * 60, None
           while time.time() < deadline:
               found = get('/v1/builds', **{'filter[app]': app['id'], 'filter[version]': number, 'limit': '1',
                                            'fields[builds]': 'version,processingState',
@@ -434,6 +435,6 @@ jobs:
                       print(f'::notice::Meshtastic Perf build {number} is in TestFlight for the internal testers.')
                       sys.exit(0)
               time.sleep(20)
-          print(f'::error::Build {number} was not ready after 25 minutes (last: processing {last[0] if last else "?"}, internal {last[1] if last else "?"})')
+          print(f'::error::Build {number} was not ready after 60 minutes (last: processing {last[0] if last else "?"}, internal {last[1] if last else "?"})')
           sys.exit(1)
 
