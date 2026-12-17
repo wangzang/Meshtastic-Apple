@@ -221,7 +221,8 @@ jobs:
             MESHTASTIC_PERF_SOURCE_COMMIT="${GITHUB_SHA:0:12}" \
             MESHTASTIC_PERF_SOURCE_BRANCH="$GITHUB_REF_NAME" \
             "${cache[@]}" \
-            2>&1 | tee "$RUNNER_TEMP/xcodebuild.log" | grep -E "error:|warning: .*PhonePerf|ARCHIVE (SUCCEEDED|FAILED)|\*\* " || true
+            2>&1 | perl -MTime::HiRes=time -pe 'BEGIN { $| = 1; $t0 = time } $_ = sprintf("%7.1f ", time - $t0) . $_' \
+            | tee "$RUNNER_TEMP/xcodebuild.log" | grep -E "error:|warning: .*PhonePerf|ARCHIVE (SUCCEEDED|FAILED)|\*\* " || true
           grep -q "ARCHIVE SUCCEEDED" "$RUNNER_TEMP/xcodebuild.log" || {
             echo "── errors, with the lines after each ──"; grep -E -A6 "error:" "$RUNNER_TEMP/xcodebuild.log" | head -150; exit 1; }
           echo "ARCHIVE=$archive" >> "$GITHUB_ENV"
@@ -240,16 +241,21 @@ jobs:
 
       - name: Where the archive's time went
         # Build 27 (December 16) reused 696 of 697 compile tasks from the cache, and the archive
-        # still took 25 minutes, so most of the time is elsewhere.
+        # still took 25 minutes, so most of the time is elsewhere. Xcode prints no timing lines
+        # for an archive (build 30), so each log line now carries the seconds since the archive
+        # started: when each target ran, and the longest stretches with no output.
         if: ${{ !cancelled() }}
-        # Build 28's version printed nothing: it waited for a "Build Timing Summary" heading.
-        # Now: any "<task> | <n> seconds" line, and how many of each task the archive ran.
         run: |
           log="$RUNNER_TEMP/xcodebuild.log"
-          echo "── timing lines ($(grep -c -i 'timing summary' "$log" || true) headings) ──"
-          grep -E '\| *[0-9]+(\.[0-9]+)? seconds' "$log" | sort -t'|' -k2 -rn | head -30 || true
+          echo "── each target, first and last line (seconds) ──"
+          perl -ne 'if (/^\s*([\d.]+) .*\(in target \x27([^\x27]+)\x27/) { $f{$2} //= $1; $l{$2} = $1 }
+            END { printf "%7.1f to %7.1f  %6.1fs  %s\n", $f{$_}, $l{$_}, $l{$_} - $f{$_}, $_ for sort { $f{$a} <=> $f{$b} } keys %f }' "$log" || true
+          echo "── longest stretches with no output, and the line that ended each ──"
+          perl -ne 'if (/^\s*([\d.]+) (.*)/) { printf "%6.1fs quiet, then at %7.1f: %.150s\n", $1 - $p, $1, $2 if defined $p && $1 - $p >= 10; $p = $1 }' "$log" \
+            | sort -rn | head -20 || true
+          echo "── last line at $(tail -1 "$log" | awk '{print $1}') s ──"
           echo "── tasks the archive ran ──"
-          grep -oE '^[A-Z][A-Za-z]+ ' "$log" | sort | uniq -c | sort -rn | head -25 || true
+          sed -E 's/^ *[0-9.]+ //' "$log" | grep -oE '^[A-Z][A-Za-z]+ ' | sort | uniq -c | sort -rn | head -25 || true
 
       - name: How much the compilation cache did
         id: cas
