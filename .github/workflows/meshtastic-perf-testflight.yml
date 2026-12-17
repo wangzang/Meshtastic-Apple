@@ -373,9 +373,60 @@ jobs:
     if: ${{ always() && (inputs.wait_for_build || needs.testflight.outputs.uploaded == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 65
+    permissions:
+      contents: read
+      actions: read
     steps:
       - name: Install the JWT library
         run: python3 -m pip install --quiet 'pyjwt[crypto]==2.10.1'
+
+      - name: List this build's changes for What to Test
+        # The commits since the last build that reached TestFlight, newest first. A build that
+        # failed along the way delivered nothing, so its commits are listed again here.
+        if: ${{ !inputs.wait_for_build }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.ref_name }}
+        shell: python3 {0}
+        run: |
+          import json, os, urllib.parse, urllib.request
+
+          api, repo = os.environ['GITHUB_API_URL'], os.environ['GITHUB_REPOSITORY']
+          def gh(path):
+              req = urllib.request.Request(api + path, headers={'Authorization': 'Bearer ' + os.environ['GH_TOKEN'],
+                                                                'Accept': 'application/vnd.github+json'})
+              with urllib.request.urlopen(req, timeout=30) as r:
+                  return json.load(r)
+
+          this = gh(f"/repos/{repo}/actions/runs/{os.environ['GITHUB_RUN_ID']}")
+          query = urllib.parse.urlencode({'branch': os.environ['BRANCH'], 'status': 'success', 'per_page': 30})
+          previous = None
+          for run in gh(f"/repos/{repo}/actions/workflows/{this['workflow_id']}/runs?{query}")['workflow_runs']:
+              if run['run_number'] >= this['run_number']:
+                  continue
+              jobs = gh(f"/repos/{repo}/actions/runs/{run['id']}/jobs")['jobs']
+              if any(j['name'] == 'processing' and j['conclusion'] == 'success' for j in jobs):
+                  previous = run
+                  break
+
+          head = os.environ['GITHUB_SHA']
+          if previous:
+              commits = gh(f"/repos/{repo}/compare/{previous['head_sha']}...{head}")['commits']
+              heading = f"Build {this['run_number']} ({head[:7]}), changes since build {previous['run_number']}:"
+          else:
+              commits = [gh(f'/repos/{repo}/commits/{head}')]
+              heading = f"Build {this['run_number']} ({head[:7]}):"
+          titles = [c['commit']['message'].splitlines()[0].replace(' [skip ci]', '').strip() for c in reversed(commits)]
+          titles = [t for t in titles if not t.startswith('Merge ')]
+          lines = [heading] + ['- ' + t for t in titles]
+          while len('\n'.join(lines)) > 3900 and len(lines) > 2:
+              lines.pop()
+          if len(lines) - 1 < len(titles):
+              lines.append(f'- and {len(titles) - len(lines) + 1} more')
+          text = '\n'.join(lines)
+          print(text)
+          with open(os.path.join(os.environ['RUNNER_TEMP'], 'what-to-test.txt'), 'w') as f:
+              f.write(text)
 
       - name: Wait for TestFlight processing
         env:
@@ -408,11 +459,49 @@ jobs:
                   print(f'::error::{path}: HTTP {e.code} {e.read()[:300]!r}')
                   sys.exit(1)
 
+          def send(method, path, body=None, **query):
+              url = 'https://api.appstoreconnect.apple.com' + path + ('?' + urllib.parse.urlencode(query) if query else '')
+              req = urllib.request.Request(url, method=method,
+                                           data=None if body is None else json.dumps(body).encode(),
+                                           headers={'Authorization': 'Bearer ' + token(),
+                                                    'Content-Type': 'application/json'})
+              with urllib.request.urlopen(req, timeout=30) as r:
+                  return json.load(r)
+
+          def fill_what_to_test(build_id):
+              # Puts the change list in the build's What to Test. Never fails the job: the build is
+              # still good without it.
+              path = os.path.join(os.environ['RUNNER_TEMP'], 'what-to-test.txt')
+              if not os.path.exists(path):
+                  return True
+              text = open(path).read()
+              try:
+                  found = send('GET', f'/v1/builds/{build_id}/betaBuildLocalizations',
+                               **{'fields[betaBuildLocalizations]': 'locale'})
+                  mine = [d for d in found['data'] if d['attributes']['locale'] == 'en-US']
+                  if mine:
+                      send('PATCH', f"/v1/betaBuildLocalizations/{mine[0]['id']}",
+                           {'data': {'type': 'betaBuildLocalizations', 'id': mine[0]['id'],
+                                     'attributes': {'whatsNew': text}}})
+                  else:
+                      send('POST', '/v1/betaBuildLocalizations',
+                           {'data': {'type': 'betaBuildLocalizations',
+                                     'attributes': {'locale': 'en-US', 'whatsNew': text},
+                                     'relationships': {'build': {'data': {'type': 'builds', 'id': build_id}}}}})
+                  print('What to Test filled in.')
+                  return True
+              except urllib.error.HTTPError as e:
+                  print(f'::warning::What to Test not filled in: HTTP {e.code} {e.read()[:300]!r}')
+                  return False
+              except Exception as e:
+                  print(f'::warning::What to Test not filled in: {e!r}')
+                  return False
+
           number = os.environ['BUILD_NUMBER']
           [app] = get('/v1/apps', **{'filter[bundleId]': os.environ['BUNDLE_ID_PREFIX'], 'fields[apps]': 'name'})['data']
           ready = {'IN_BETA_TESTING', 'READY_FOR_BETA_TESTING'}
           stuck = {'PROCESSING_EXCEPTION', 'MISSING_EXPORT_COMPLIANCE', 'EXPIRED'}
-          deadline, last = time.time() + 60 * 60, None
+          deadline, last, notes_tries = time.time() + 60 * 60, None, 0
           while time.time() < deadline:
               found = get('/v1/builds', **{'filter[app]': app['id'], 'filter[version]': number, 'limit': '1',
                                            'fields[builds]': 'version,processingState',
@@ -428,6 +517,8 @@ jobs:
                   if now != last:
                       print(f"{time.strftime('%H:%M:%S', time.gmtime())} UTC build {number}: processing {state}, internal TestFlight {internal}")
                       last = now
+                  if state == 'VALID' and 0 <= notes_tries < 3:
+                      notes_tries = -1 if fill_what_to_test(found['data'][0]['id']) else notes_tries + 1
                   if state in ('INVALID', 'FAILED') or internal in stuck:
                       print(f'::error::Build {number}: processing {state}, internal TestFlight {internal}. App Store Connect shows why.')
                       sys.exit(1)
