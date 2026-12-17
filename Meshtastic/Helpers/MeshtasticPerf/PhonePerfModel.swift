@@ -284,6 +284,10 @@ struct PhonePerfLocationLog: Codable, Equatable {
     private(set) var lastSeen: Double
     /// The run said goodbye (applicationWillTerminate).
     private(set) var goodbye = false
+    /// The build that wrote this log (nil in logs from before build 28). A new build that finds
+    /// an older build's window on disk reports it under that build: build 24 sent build 20's
+    /// night as its own.
+    var writtenBy: PhonePerfReport.App?
 
     init(now: Double) {
         window = PhonePerfLocation(fromUTC: Self.utc(now), toUTC: Self.utc(now))

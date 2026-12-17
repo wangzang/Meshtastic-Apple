@@ -174,6 +174,12 @@ final class PhonePerfMeter: NSObject, ObservableObject {
     private var locationSettings: @MainActor () -> [(String, String)] = { [] }
     private var lastSettings: [String: String] = [:]
 
+    private static let thisBuild: PhonePerfReport.App = {
+        let app = MeshtasticPerfBuildIdentity.current
+        return .init(version: app.version.isEmpty ? nil : app.version, build: app.build.isEmpty ? nil : app.build,
+                     commit: app.commit.isEmpty ? nil : app.commit, branch: app.branch.isEmpty ? nil : app.branch)
+    }()
+
     private static let lastSentKey = "MeshtasticPerf.perf.lastSent"
     private static let installKey = "MeshtasticPerf.perf.install"
 
@@ -192,15 +198,30 @@ final class PhonePerfMeter: NSObject, ObservableObject {
         locationFile = support.appendingPathComponent("MeshtasticPerf", isDirectory: true)
             .appendingPathComponent("location-log.json")
         let now = Date().timeIntervalSince1970
+        var olderBuild: (window: PhonePerfLocation, app: PhonePerfReport.App)?
         if let data = try? Data(contentsOf: locationFile),
            var saved = try? JSONDecoder().decode(PhonePerfLocationLog.self, from: data) {
             saved.relaunched(now: now)
+            if let app = saved.writtenBy, app != Self.thisBuild, saved.hasData {
+                olderBuild = (saved.close(now: now), app)
+            }
             locationLog = saved
         } else {
             locationLog = PhonePerfLocationLog(now: now)
         }
+        locationLog.writtenBy = Self.thisBuild
         super.init()
         lastSentAt = defaults.object(forKey: Self.lastSentKey) as? Date
+        if let olderBuild {
+            let report = PhonePerfReport(
+                id: PhonePerfReport.randomID(), install: installID, app: olderBuild.app,
+                device: .init(model: Self.deviceModel, os: UIDevice.current.systemVersion, fps: nil),
+                fromUTC: olderBuild.window.fromUTC, toUTC: olderBuild.window.toUTC, pages: [],
+                metrickit: nil, location: olderBuild.window)
+            if let data = try? report.encodedWithinLimit() {
+                try? outbox.add(data, id: report.id)
+            }
+        }
         pendingCount = outbox.pending().count
         startHeartbeat()
         saveLocationLog(force: true)
@@ -303,11 +324,8 @@ final class PhonePerfMeter: NSObject, ObservableObject {
               force || scrolled >= 1 || !metricKit.isEmpty || locationDue else { return }
         let location = locationLog.hasData ? locationLog.close(now: now) : nil
         saveLocationLog(force: true)
-        let app = MeshtasticPerfBuildIdentity.current
         let report = PhonePerfReport(
-            id: PhonePerfReport.randomID(), install: installID,
-            app: .init(version: app.version.isEmpty ? nil : app.version, build: app.build.isEmpty ? nil : app.build,
-                       commit: app.commit.isEmpty ? nil : app.commit, branch: app.branch.isEmpty ? nil : app.branch),
+            id: PhonePerfReport.randomID(), install: installID, app: Self.thisBuild,
             device: .init(model: Self.deviceModel, os: UIDevice.current.systemVersion, fps: Self.maximumFramesPerSecond),
             fromUTC: PhonePerfReport.utc(reportStart), toUTC: PhonePerfReport.utc(Date()), pages: pages,
             metrickit: metricKit.isEmpty ? nil : Array(metricKit.suffix(4)), location: location)
