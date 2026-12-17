@@ -42,13 +42,6 @@ on:
           - 'on'
           - 'off'
 
-concurrency:
-  # A build that has a Mac finishes: on December 15 a push cancelled one 14 minutes into its
-  # archive, after it had waited an hour for a Mac. A newer push waits for it, and replaces any
-  # build still waiting.
-  group: meshtastic-perf-${{ github.ref }}
-  cancel-in-progress: false
-
 permissions:
   contents: read
 
@@ -66,6 +59,13 @@ jobs:
     if: ${{ !inputs.wait_for_build }}
     runs-on: ${{ inputs.runner || 'macos-26-intel' }}
     timeout-minutes: 120
+    # A build that has a Mac finishes: on December 15 a push cancelled one 14 minutes into its
+    # archive, after it had waited an hour for a Mac. A newer push waits for it, and replaces any
+    # build still waiting. Only this job takes the lock, so a newer build doesn't wait for Apple
+    # to finish with the last one.
+    concurrency:
+      group: meshtastic-perf-${{ github.ref }}
+      cancel-in-progress: false
     outputs:
       uploaded: ${{ steps.upload.outputs.uploaded }}
     steps:
@@ -367,12 +367,12 @@ jobs:
   processing:
     # Waits on Linux for Apple to process the upload, as BoatPuck's TestFlight workflow does, so
     # the Mac is let go as soon as the upload is done. Green means the build can be installed by
-    # the internal testers; red means Apple refused it or took over 60 minutes. Build 34 was
-    # valid in 3 minutes but open to testers only 46 minutes later.
+    # the internal testers; red means Apple refused it or took over 2 hours. Build 34 was valid
+    # in 3 minutes but open to testers only 46 minutes later; build 35 took over an hour.
     needs: testflight
     if: ${{ always() && (inputs.wait_for_build || needs.testflight.outputs.uploaded == 'true') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 65
+    timeout-minutes: 125
     permissions:
       contents: read
       actions: read
@@ -404,8 +404,9 @@ jobs:
           for run in gh(f"/repos/{repo}/actions/workflows/{this['workflow_id']}/runs?{query}")['workflow_runs']:
               if run['run_number'] >= this['run_number']:
                   continue
-              jobs = gh(f"/repos/{repo}/actions/runs/{run['id']}/jobs")['jobs']
-              if any(j['name'] == 'processing' and j['conclusion'] == 'success' for j in jobs):
+              jobs = {j['name']: j['conclusion'] for j in gh(f"/repos/{repo}/actions/runs/{run['id']}/jobs")['jobs']}
+              # A run that only waited for an earlier upload built nothing.
+              if jobs.get('testflight') == 'success' and jobs.get('processing') == 'success':
                   previous = run
                   break
 
@@ -501,7 +502,7 @@ jobs:
           [app] = get('/v1/apps', **{'filter[bundleId]': os.environ['BUNDLE_ID_PREFIX'], 'fields[apps]': 'name'})['data']
           ready = {'IN_BETA_TESTING', 'READY_FOR_BETA_TESTING'}
           stuck = {'PROCESSING_EXCEPTION', 'MISSING_EXPORT_COMPLIANCE', 'EXPIRED'}
-          deadline, last, notes_tries = time.time() + 60 * 60, None, 0
+          deadline, last, notes_tries = time.time() + 120 * 60, None, 0
           while time.time() < deadline:
               found = get('/v1/builds', **{'filter[app]': app['id'], 'filter[version]': number, 'limit': '1',
                                            'fields[builds]': 'version,processingState',
@@ -526,6 +527,6 @@ jobs:
                       print(f'::notice::Meshtastic Perf build {number} is in TestFlight for the internal testers.')
                       sys.exit(0)
               time.sleep(20)
-          print(f'::error::Build {number} was not ready after 60 minutes (last: processing {last[0] if last else "?"}, internal {last[1] if last else "?"})')
+          print(f'::error::Build {number} was not ready after 2 hours (last: processing {last[0] if last else "?"}, internal {last[1] if last else "?"})')
           sys.exit(1)
 
