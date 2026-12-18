@@ -9,6 +9,7 @@ struct ExchangePositionsButton: View {
 
 	@State private var isPresentingPositionSentAlert: Bool = false
 	@State private var isPresentingPositionFailedAlert: Bool = false
+	@State private var failureReason = ""
 
 	var body: some View {
 		let _ = PhonePerf.body("ExchangePositionsButton")
@@ -33,11 +34,11 @@ struct ExchangePositionsButton: View {
 						}
 					}
 				} catch {
+					// Stays up until dismissed, so the reason can be read.
+					let reason = error.localizedDescription
 					Task { @MainActor in
+						failureReason = reason
 						isPresentingPositionFailedAlert = true
-						DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
-							isPresentingPositionFailedAlert = false
-						}
 					}
 				}
 			}
@@ -62,7 +63,7 @@ struct ExchangePositionsButton: View {
 		) {
 			Button("OK") {	}.keyboardShortcut(.defaultAction)
 		} message: {
-			Text("Failed to get a valid position to exchange.")
+			Text(failureReason)
 		}
 	}
 }

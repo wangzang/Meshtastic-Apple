@@ -10,6 +10,48 @@ import OSLog
 import MeshtasticProtobufs
 import CoreLocation
 
+/// Why the phone's position could not be sent, said so the person can do something about it.
+enum PhonePositionError: Error, LocalizedError {
+	case notConnected
+	case locationNotAllowed
+	case locationRestricted
+	case locationNotAskedYet
+	case locationNotStarted
+	case noFixYet
+
+	var errorDescription: String? {
+		switch self {
+		case .notConnected:
+			return "Not connected to a radio.".localized
+		case .locationNotAllowed:
+			return "The app isn't allowed to use your location, or Location Services are off. Exchanging positions sends your phone's position, so it needs location access. You can turn it on in Settings > Privacy & Security > Location Services.".localized
+		case .locationRestricted:
+			return "Location access is restricted on this phone, for example by Screen Time or a device management profile, so there is no position to send.".localized
+		case .locationNotAskedYet:
+			return "The app hasn't been given location access yet, so there is no position to send.".localized
+		case .locationNotStarted:
+			return "Location access was turned on after the app opened, and the app hasn't read your location since. Close the app and open it again.".localized
+		case .noFixYet:
+			return "Your phone doesn't have a location yet. Try again in a moment.".localized
+		}
+	}
+
+	/// Why the phone has no position to send.
+	@MainActor static var noPhoneLocation: PhonePositionError {
+		let locations = LocationsHandler.shared
+		switch locations.manager.authorizationStatus {
+		case .denied:
+			return .locationNotAllowed
+		case .restricted:
+			return .locationRestricted
+		case .notDetermined:
+			return .locationNotAskedYet
+		default:
+			return locations.locationDeliveryStarted ? .noFixYet : .locationNotStarted
+		}
+	}
+}
+
 extension AccessoryManager {
 	nonisolated static func locationProviderSleepSeconds(configuredInterval: Int) -> Int {
 		max(5, configuredInterval)
@@ -48,12 +90,13 @@ extension AccessoryManager {
 
 	public func sendPosition(channel: Int32, destNum: Int64, hopsAway: Int32 = 0, wantResponse: Bool) async throws {
 		guard let fromNodeNum = activeConnection?.device.num else {
-			throw AccessoryError.ioFailed("Not connected to any device")
+			throw PhonePositionError.notConnected
 		}
 
 		guard let positionPacket = try await getPositionFromPhoneGPS(destNum: destNum, fixedPosition: false) else {
-			Logger.services.error("Unable to get position data from device GPS to send to node")
-			throw AccessoryError.appError("Unable to get position data from device GPS to send to node")
+			let reason = PhonePositionError.noPhoneLocation
+			Logger.services.error("Unable to get position data from device GPS to send to node: \(String(describing: reason), privacy: .public)")
+			throw reason
 		}
 
 		var meshPacket = MeshPacket()

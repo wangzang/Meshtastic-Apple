@@ -16,7 +16,7 @@ import OSLog
 	static let shared = LocationsHandler()  // Create a single, shared instance of the object.
 	public var manager = CLLocationManager()
 	private var background: CLBackgroundActivitySession?
-	private var locationDeliveryStarted = false
+	private(set) var locationDeliveryStarted = false
 	var enableSmartPosition: Bool = UserDefaults.enableSmartPosition
 
 	@Published var locationsArray: [CLLocation] = [CLLocation]()
