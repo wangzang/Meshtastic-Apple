@@ -1410,20 +1410,42 @@ actor MeshPackets {
 						}
 					}
 
-					if nodeInfo.hasPosition {
-
-						if nodeInfo.position.hasValidCoordinates {
-
-							let position = PositionEntity()
-							modelContext.insert(position)
-							position.latitudeI = nodeInfo.position.latitudeI
-							position.longitudeI = nodeInfo.position.longitudeI
-							position.altitude = nodeInfo.position.altitude
-							position.satsInView = Int32(truncatingIfNeeded: nodeInfo.position.satsInView)
-							position.time = Date(timeIntervalSince1970: TimeInterval(Int64(nodeInfo.position.time)))
+					// On every connection the radio sends the last position it holds for each node.
+					// Adding a row for it each time filled a node's position log with copies of one
+					// position, so keep it only when it is newer than the node's latest position,
+					// with the rules a position packet follows: within 9 m, the latest row is
+					// updated; farther, the new row becomes the latest.
+					if nodeInfo.hasPosition, nodeInfo.position.hasValidCoordinates {
+						let reported = nodeInfo.position
+						let seconds = reported.timestamp != 0 ? reported.timestamp : reported.time
+						let time = Date(timeIntervalSince1970: TimeInterval(Int64(seconds)))
+						let previousLatest = fetchedNode[0].latestPosition
+						if previousLatest == nil || time > (previousLatest?.time ?? .distantPast) {
+							let coordinate = CLLocationCoordinate2D(
+								latitude: Double(reported.latitudeI) / 1e7,
+								longitude: Double(reported.longitudeI) / 1e7
+							)
+							let position: PositionEntity
+							if let previousLatest, let previous = previousLatest.nodeCoordinate,
+							   previous.distance(from: coordinate) < 9.0 {
+								position = previousLatest
+							} else {
+								previousLatest?.latest = false
+								position = PositionEntity()
+								modelContext.insert(position)
+							}
+							position.latest = true
+							position.seqNo = Int32(truncatingIfNeeded: reported.seqNumber)
+							position.latitudeI = reported.latitudeI
+							position.longitudeI = reported.longitudeI
+							position.altitude = reported.altitude
+							position.satsInView = Int32(truncatingIfNeeded: reported.satsInView)
+							position.speed = Int32(truncatingIfNeeded: reported.groundSpeed)
+							position.heading = reported.groundTrackDegrees ?? 0
+							position.time = time
 							position.nodePosition = fetchedNode[0]
+							fetchedNode[0].latestPositionCache = position
 						}
-
 					}
 
 					// Look for a MyInfo
