@@ -67,6 +67,14 @@ struct TelemetryRequestTests {
 		#expect(failure.message.contains(RoutingError.maxRetransmit.description))
 	}
 
+	@Test func clearingARateLimitEndsIt() {
+		let storage = RateLimitStorage()
+		storage.actionOccured(forKey: "telemetry.power", rateLimit: 30)
+		#expect(storage.rateLimitRemainingPercentage(forKey: "telemetry.power") > 0)
+		storage.clear(forKey: "telemetry.power")
+		#expect(storage.rateLimitRemainingPercentage(forKey: "telemetry.power") == 0)
+	}
+
 	@Test func otherPacketsAndOldRequestsAreIgnored() {
 		var log = TelemetryRequestLog()
 		log.sent(id: 1, kind: .telemetry(.airQuality), nodeName: "Garden", at: start)

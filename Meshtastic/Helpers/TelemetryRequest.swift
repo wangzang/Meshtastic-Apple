@@ -158,6 +158,10 @@ final class TelemetryRequestTracker: ObservableObject {
 			  let failure = log.routing(requestID: packet.decoded.requestID, error: routing.errorReason, at: .now) else { return }
 		Logger.mesh.warning("📊 Request \(packet.decoded.requestID, privacy: .public) (\(String(describing: failure.kind), privacy: .public)) failed: \(failure.reason, privacy: .public)")
 		self.failure = failure
+		// The request is over, so its button is ready again rather than counting down.
+		if case .telemetry(let kind) = failure.kind {
+			RateLimitStorage.shared.clear(forKey: kind.rateLimitKey)
+		}
 	}
 
 	func deliverReply(_ packet: MeshPacket) {

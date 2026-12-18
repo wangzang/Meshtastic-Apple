@@ -87,6 +87,13 @@ class RateLimitStorage: ObservableObject {
 		startTimerIfNecessary()
 	}
 
+	/// Ends a rate limit early, for a request that has already failed.
+	func clear(forKey key: String) {
+		guard rateLimits[key] != nil else { return }
+		self.objectWillChange.send()
+		rateLimits.removeValue(forKey: key)
+	}
+
 	func rateLimitRemainingPercentage(forKey: String) -> Double {
 		guard let rateLimit = rateLimits[forKey] else {
 			return 0.0
