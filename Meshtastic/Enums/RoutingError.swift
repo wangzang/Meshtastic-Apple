@@ -36,21 +36,21 @@ enum RoutingError: Int, CaseIterable, Identifiable {
 		case .none:
 			return String(localized: "Delivered to recipient", comment: "RoutingError.display")
 		case .noRoute:
-			return String(localized: "Failed to deliver to mesh", comment: "RoutingError.display")
+			return String(localized: "No route to the node", comment: "RoutingError.display")
 		case .gotNak:
-			return String(localized: "Failed to deliver to mesh", comment: "RoutingError.display")
+			return String(localized: "Refused by a relaying node", comment: "RoutingError.display")
 		case .timeout:
-			return String(localized: "Failed to deliver to mesh", comment: "RoutingError.display")
+			return String(localized: "Timed out", comment: "RoutingError.display")
 		case .noInterface:
 			return String(localized: "No radio interface", comment: "RoutingError.display")
 		case .maxRetransmit:
-			return String(localized: "Failed to deliver to mesh", comment: "RoutingError.display")
+			return String(localized: "No node acknowledged it", comment: "RoutingError.display")
 		case .noChannel:
 			return String(localized: "Channel/key mismatch", comment: "RoutingError.display")
 		case .tooLarge:
 			return String(localized: "Message is too large to send", comment: "RoutingError.display")
 		case .noResponse:
-			return String(localized: "No app response", comment: "RoutingError.display")
+			return String(localized: "The node can't answer this request", comment: "RoutingError.display")
 		case .dutyCycleLimit:
 			return String(localized: "Duty cycle limit", comment: "RoutingError.display")
 		case .badRequest:
@@ -90,7 +90,7 @@ enum RoutingError: Int, CaseIterable, Identifiable {
 		case .tooLarge:
 			return String(localized: "Shorten the message and send it again.", comment: "RoutingError.description")
 		case .noResponse:
-			return String(localized: "The destination received the request, but no app or module responded. Try again when the recipient is reachable.", comment: "RoutingError.description")
+			return String(localized: "The node received the request, but nothing on it answers this kind of request. It may not have the sensor or feature, or it may be turned off.", comment: "RoutingError.description")
 		case .dutyCycleLimit:
 			return String(localized: "Local airtime limits are temporarily blocking sends. Wait before trying again.", comment: "RoutingError.description")
 		case .badRequest:

@@ -173,14 +173,14 @@ struct MessageAckStatusRefreshTests {
 		#expect(status.canRetry == false)
 	}
 
-	@Test func deliveryStatus_maxRetransmitUsesMeshFailureText() throws {
+	@Test func deliveryStatus_maxRetransmitSaysNoNodeAcknowledged() throws {
 		let msg = try insertChannelMessage(channelIndex: 7_709, messageId: 970_900_001)
 		msg.ackError = Int32(RoutingError.maxRetransmit.rawValue)
 		try context.save()
 
 		let status = msg.deliveryStatus(isDirectMessage: false)
 
-		#expect(status.text == "Failed to deliver to mesh")
+		#expect(status.text == "No node acknowledged it")
 		#expect(status.canRetry == true)
 	}
 
