@@ -9,11 +9,52 @@ import CoreLocation
 import OSLog
 @preconcurrency import SwiftData
 import Foundation
+import Combine
+
+/// The few connection values the Nodes page shows. AccessoryManager announces every change it
+/// makes, many times a second while connecting; this copies the five values after each one and
+/// announces a change only when one of them differs, so the page and its list redraw only then.
+@MainActor
+final class NodeListConnection: ObservableObject {
+	@Published private(set) var activeDeviceNum: Int64?
+	@Published private(set) var connectedDeviceNum: Int64 = -1
+	@Published private(set) var isConnected = false
+	@Published private(set) var shortName = "?"
+	@Published private(set) var supportsStatusMessage = false
+	private var changes: AnyCancellable?
+
+	init(accessoryManager: AccessoryManager = .shared) {
+		read(accessoryManager)
+		// objectWillChange comes before the new value is set, so read on the next main-queue turn.
+		changes = accessoryManager.objectWillChange
+			.receive(on: DispatchQueue.main)
+			.sink { [weak self, weak accessoryManager] _ in
+				MainActor.assumeIsolated {
+					guard let self, let accessoryManager else { return }
+					self.read(accessoryManager)
+				}
+			}
+	}
+
+	private func read(_ accessoryManager: AccessoryManager) {
+		let activeDeviceNum = accessoryManager.activeDeviceNum
+		let connectedDeviceNum = accessoryManager.activeConnection?.device.num ?? -1
+		let isConnected = accessoryManager.isConnected
+		let shortName = accessoryManager.activeConnection?.device.shortName ?? "?"
+		let supportsStatusMessage = accessoryManager.supportsStatusMessage
+		if self.activeDeviceNum != activeDeviceNum { self.activeDeviceNum = activeDeviceNum }
+		if self.connectedDeviceNum != connectedDeviceNum { self.connectedDeviceNum = connectedDeviceNum }
+		if self.isConnected != isConnected { self.isConnected = isConnected }
+		if self.shortName != shortName { self.shortName = shortName }
+		if self.supportsStatusMessage != supportsStatusMessage { self.supportsStatusMessage = supportsStatusMessage }
+	}
+}
 
 struct NodeList: View {
 	@Environment(\.modelContext) private var context
 	@Environment(\.horizontalSizeClass) private var horizontalSizeClass
-	@EnvironmentObject var accessoryManager: AccessoryManager
+	// Not @EnvironmentObject accessoryManager: see NodeListConnection.
+	@StateObject private var connection = NodeListConnection()
 	@EnvironmentObject var router: Router
 	@AppStorage("nodeListDensity") private var nodeListDensity: NodeListDensity = .standard
 	@State private var isPresentingTraceRouteSentAlert = false
@@ -32,7 +73,7 @@ struct NodeList: View {
 	@SceneStorage("selectedDetailView") var selectedDetailView: String?
 
 	var connectedNode: NodeInfoEntity? {
-		if let num = accessoryManager.activeDeviceNum {
+		if let num = connection.activeDeviceNum {
 			return getNodeInfo(id: num, context: context)
 		}
 		return nil
@@ -130,7 +171,7 @@ struct NodeList: View {
 		.onAppear {
 			filters.fallbackLocation = connectedNode?.latestPosition?.nodeCoordinate
 		}
-		.onChange(of: accessoryManager.activeDeviceNum) {
+		.onChange(of: connection.activeDeviceNum) {
 			filters.fallbackLocation = connectedNode?.latestPosition?.nodeCoordinate
 		}
 	}
@@ -150,9 +191,9 @@ struct NodeList: View {
 		FilteredNodeList(
 			withFilters: filters,
 			connectedNode: connectedNode,
-			activeDeviceNum: accessoryManager.activeDeviceNum,
-			connectedDeviceNum: accessoryManager.activeConnection?.device.num ?? -1,
-			supportsStatusMessage: accessoryManager.supportsStatusMessage,
+			activeDeviceNum: connection.activeDeviceNum,
+			connectedDeviceNum: connection.connectedDeviceNum,
+			supportsStatusMessage: connection.supportsStatusMessage,
 			isPresentingDeleteNodeAlert: $isPresentingDeleteNodeAlert,
 			deleteNodeId: $deleteNodeId,
 			shareContactNode: $shareContactNode,
@@ -254,7 +295,7 @@ struct NodeList: View {
 			// Mirror NodeDetail's rule: only your own (connected) node is marked
 			// manually verified when shared.
 			ShareContactQRDialog(
-				manuallyVerified: selectedNode.num == accessoryManager.activeDeviceNum,
+				manuallyVerified: selectedNode.num == connection.activeDeviceNum,
 				node: selectedNode.toProto()
 			)
 		}
@@ -267,8 +308,8 @@ struct NodeList: View {
 			}
 			ToolbarItem(placement: .topBarTrailing) {
 				ConnectedDevice(
-					deviceConnected: accessoryManager.isConnected,
-					name: accessoryManager.activeConnection?.device.shortName ?? "?",
+					deviceConnected: connection.isConnected,
+					name: connection.shortName,
 					phoneOnly: true
 				)
 				.accessibilityElement(children: .contain)
@@ -284,7 +325,7 @@ struct NodeList: View {
 				if let node = deleteNode {
 					Task {
 						do {
-							try await accessoryManager.removeNode(node: node, connectedNodeNum: accessoryManager.activeDeviceNum ?? -1)
+							try await AccessoryManager.shared.removeNode(node: node, connectedNodeNum: AccessoryManager.shared.activeDeviceNum ?? -1)
 						} catch {
 							let nodeName = node.user?.longName ?? "Unknown"
 							Logger.data.error("Failed to delete node \(nodeName, privacy: .public)")
