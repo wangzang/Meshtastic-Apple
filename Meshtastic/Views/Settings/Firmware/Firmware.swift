@@ -733,7 +733,8 @@ private struct FirmwareContentView: View {
 		case .esp32, .esp32C3, .esp32S3, .esp32C6:
 			return [.BINFirmware]
 		case .nrf52840:
-			return [.ZIPFirmware, .UF2Firmware]
+			// .zip too: a downloaded .zip is a plain ZIP archive to the file picker, not the app's firmware type.
+			return [.ZIPFirmware, .zip, .UF2Firmware]
 		case .rp2040:
 			return [.UF2Firmware]
 		default:
@@ -742,7 +743,6 @@ private struct FirmwareContentView: View {
 	}
 
 	var releasesHeader: some View {
-		#if targetEnvironment(macCatalyst)
 		HStack {
 			Text("Firmware Releases")
 			Spacer()
@@ -756,7 +756,8 @@ private struct FirmwareContentView: View {
 				allowsMultipleSelection: false
 			) { result in
 				do {
-					guard let selectedFile: URL = try result.get().first else { return }
+					guard let pickedFile: URL = try result.get().first else { return }
+					let selectedFile = try copyPickedFirmwareFile(pickedFile)
 					self.locallyChosenFirmwareFile = selectedFile
 
 					switch hardware.architecture.flatMap( {Architecture(rawValue: $0) }) {
@@ -818,24 +819,6 @@ private struct FirmwareContentView: View {
 				.accessibilityLabel(String(localized: "Refresh firmware list", comment: "VoiceOver label for the refresh firmware list button"))
 			}
 		}.textCase(nil)
-		#else
-		HStack {
-			Text("Firmware Releases")
-			Spacer()
-			if meshtasticAPI.isLoadingFirmwareList {
-				ProgressView()
-			} else {
-				Button {
-					Task.detached {
-						try? await meshtasticAPI.refreshFirmwareAPIData()
-					}
-				} label: {
-					Image(systemName: "arrow.clockwise.circle")
-				}
-				.accessibilityLabel(String(localized: "Refresh firmware list", comment: "VoiceOver label for the refresh firmware list button"))
-			}
-		}.textCase(nil)
-		#endif
 	}
 }
 
@@ -1139,4 +1122,19 @@ private struct FirmwareReleaseNotesWebView: UIViewRepresentable {
 	func updateUIView(_ webView: WKWebView, context: Context) {
 		webView.loadHTMLString(html, baseURL: nil)
 	}
+}
+
+/// A file from the picker lies outside the app (Files, iCloud Drive) and can only be read while its access is open.
+/// Copy it into the app's temporary folder so the update can read it for as long as it takes.
+private func copyPickedFirmwareFile(_ url: URL) throws -> URL {
+	let didAccess = url.startAccessingSecurityScopedResource()
+	defer { if didAccess { url.stopAccessingSecurityScopedResource() } }
+	let folder = FileManager.default.temporaryDirectory.appendingPathComponent("PickedFirmware", isDirectory: true)
+	try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+	let copy = folder.appendingPathComponent(url.lastPathComponent)
+	if FileManager.default.fileExists(atPath: copy.path) {
+		try FileManager.default.removeItem(at: copy)
+	}
+	try FileManager.default.copyItem(at: url, to: copy)
+	return copy
 }
