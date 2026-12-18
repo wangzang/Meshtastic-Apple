@@ -150,6 +150,9 @@ struct NodeList: View {
 		FilteredNodeList(
 			withFilters: filters,
 			connectedNode: connectedNode,
+			activeDeviceNum: accessoryManager.activeDeviceNum,
+			connectedDeviceNum: accessoryManager.activeConnection?.device.num ?? -1,
+			supportsStatusMessage: accessoryManager.supportsStatusMessage,
 			isPresentingDeleteNodeAlert: $isPresentingDeleteNodeAlert,
 			deleteNodeId: $deleteNodeId,
 			shareContactNode: $shareContactNode,
@@ -306,7 +309,9 @@ private struct NodeListEntry: Identifiable {
 }
 
 private struct FilteredNodeList: View {
-	@EnvironmentObject var accessoryManager: AccessoryManager
+	// No @EnvironmentObject accessoryManager here: every change it publishes (state, devices,
+	// saves) redrew the whole list, several times a frame while connecting. The list gets the
+	// few values it shows from NodeList instead, and redraws only when they change.
 	@EnvironmentObject var router: Router
 	@Environment(\.modelContext) private var context
 	/// Throttled snapshot of the filtered/sorted nodes actually shown. Recomputed on a gentle
@@ -321,6 +326,9 @@ private struct FilteredNodeList: View {
 	@State private var scrollHold = NodeListScrollHoldBox()
 
 	var connectedNode: NodeInfoEntity?
+	var activeDeviceNum: Int64?
+	var connectedDeviceNum: Int64
+	var supportsStatusMessage: Bool
 	@Binding var isPresentingDeleteNodeAlert: Bool
 	@Binding var deleteNodeId: Int64
 	@Binding var shareContactNode: NodeInfoEntity?
@@ -333,6 +341,9 @@ private struct FilteredNodeList: View {
 	init(
 		withFilters: NodeFilterParameters,
 		connectedNode: NodeInfoEntity?,
+		activeDeviceNum: Int64?,
+		connectedDeviceNum: Int64,
+		supportsStatusMessage: Bool,
 		isPresentingDeleteNodeAlert: Binding<Bool>,
 		deleteNodeId: Binding<Int64>,
 		shareContactNode: Binding<NodeInfoEntity?>,
@@ -343,6 +354,9 @@ private struct FilteredNodeList: View {
 	) {
 		self.filters = withFilters
 		self.connectedNode = connectedNode
+		self.activeDeviceNum = activeDeviceNum
+		self.connectedDeviceNum = connectedDeviceNum
+		self.supportsStatusMessage = supportsStatusMessage
 		self._isPresentingDeleteNodeAlert = isPresentingDeleteNodeAlert
 		self._deleteNodeId = deleteNodeId
 		self._shareContactNode = shareContactNode
@@ -460,13 +474,13 @@ private struct FilteredNodeList: View {
 					case .compact:
 						NodeListItemCompact(
 							node: entry.node,
-							isDirectlyConnected: entry.id == accessoryManager.activeDeviceNum,
-							connectedNode: accessoryManager.activeConnection?.device.num ?? -1)
+							isDirectlyConnected: entry.id == activeDeviceNum,
+							connectedNode: connectedDeviceNum)
 					case .standard:
 						NodeListItem(
 							node: entry.node,
-							isDirectlyConnected: entry.id == accessoryManager.activeDeviceNum,
-							connectedNode: accessoryManager.activeConnection?.device.num ?? -1
+							isDirectlyConnected: entry.id == activeDeviceNum,
+							connectedNode: connectedDeviceNum
 						)
 					}
 				}
@@ -526,7 +540,7 @@ private struct FilteredNodeList: View {
 			guard boundContainerGeneration == PersistenceController.shared.containerGeneration else { return }
 			guard router.selectedTab == .nodes else { return }
 			let allNodes = (try? context.fetch(makeNodeFetchDescriptor())) ?? []
-			replaceDisplayedNodesIfNeeded(with: displayNodes(from: allNodes, activeNodeNum: accessoryManager.activeDeviceNum))
+			replaceDisplayedNodesIfNeeded(with: displayNodes(from: allNodes, activeNodeNum: AccessoryManager.shared.activeDeviceNum))
 			router.updateNodeIndex(from: allNodes)
 		}
 	}
@@ -567,7 +581,7 @@ private struct FilteredNodeList: View {
 		}
 		// Status message the connected node broadcasts to the mesh. Only for your own
 		// node, with the same firmware 2.8+ gate the old Settings entry used.
-		if node.num == connectedNode?.num, accessoryManager.supportsStatusMessage {
+		if node.num == connectedNode?.num, supportsStatusMessage {
 			Button {
 				nodeForStatusMessageEdit = node
 			} label: {

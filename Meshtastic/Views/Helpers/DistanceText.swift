@@ -13,24 +13,28 @@ struct DistanceText: View {
 
 	var meters: CLLocationDistance
 	var isCompact = false
-	let distanceFormatter = MKDistanceFormatter()
-	
+
+	// Shared: a formatter made in each init cost one per node row, and being a new object
+	// every time, it made SwiftUI redraw the text whenever the row did.
+	@MainActor private static let formatter = MKDistanceFormatter()
+	@MainActor private static let compactFormatter: MKDistanceFormatter = {
+		let formatter = MKDistanceFormatter()
+		formatter.unitStyle = .abbreviated
+		return formatter
+	}()
+
 	init(meters: CLLocationDistance, isCompact: Bool = false) {
 		self.meters = meters
 		self.isCompact = isCompact
-		
-		if isCompact {
-			distanceFormatter.unitStyle = .abbreviated
-		}
 	}
 
 	var body: some View {
 		let _ = PhonePerf.body("DistanceText")
 
 		if isCompact {
-			Text("\(distanceFormatter.string(fromDistance: Double(meters)))")
+			Text("\(Self.compactFormatter.string(fromDistance: Double(meters)))")
 		} else {
-			Text("\(distanceFormatter.string(fromDistance: Double(meters))) away")
+			Text("\(Self.formatter.string(fromDistance: Double(meters))) away")
 		}
 	}
 }
