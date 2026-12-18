@@ -25,7 +25,8 @@ struct ExchangePositionsButton: View {
 						channel: node.channel,
 						destNum: node.num,
 						hopsAway: hopsAway,
-						wantResponse: true
+						wantResponse: true,
+						exchangeWith: node.user?.displayLongName ?? node.num.toHex()
 					)
 					Task { @MainActor in
 						isPresentingPositionSentAlert = true
@@ -56,7 +57,7 @@ struct ExchangePositionsButton: View {
 		) {
 			Button("OK") {	}.keyboardShortcut(.defaultAction)
 		} message: {
-			Text("Your position has been sent with a request for a response with their position. You will receive a notification when a position is returned.")
+			Text("Your position has been sent with a request for a response with their position. You will receive a notification when a position is returned, or be told why if the exchange fails.")
 		}.hostedAlert(
 			"Position Exchange Failed",
 			isPresented: $isPresentingPositionFailedAlert

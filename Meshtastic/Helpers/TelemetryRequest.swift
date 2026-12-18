@@ -66,20 +66,42 @@ enum TelemetryRequestKind: String, CaseIterable, Identifiable {
 	}
 }
 
-/// Telemetry requests sent in the last few minutes, by packet id, so a routing error that
-/// answers one can say which request failed and why.
+/// What a tracked request asked a node for.
+enum TrackedRequest: Equatable {
+	case telemetry(TelemetryRequestKind)
+	case positionExchange
+}
+
+/// Telemetry requests and position exchanges sent in the last few minutes, by packet id, so
+/// a routing error that answers one can say which request failed and why.
 struct TelemetryRequestLog {
 	struct Request: Equatable {
-		let kind: TelemetryRequestKind
+		let kind: TrackedRequest
 		let nodeName: String
 		let sentAt: Date
 	}
 
 	struct Failure: Identifiable, Equatable {
 		let id = UUID()
-		let kind: TelemetryRequestKind
+		let kind: TrackedRequest
 		let nodeName: String
 		let reason: String
+
+		var title: String {
+			switch kind {
+			case .telemetry: String(localized: "Telemetry Request Failed")
+			case .positionExchange: String(localized: "Position Exchange Failed")
+			}
+		}
+
+		var message: String {
+			switch kind {
+			case .telemetry(let telemetry):
+				String(localized: "The request for \(telemetry.name) from \(nodeName) failed. \(reason)")
+			case .positionExchange:
+				String(localized: "Exchanging positions with \(nodeName) failed. \(reason)")
+			}
+		}
 	}
 
 	/// Long enough for a multi-hop request to run out of retries on the slowest presets.
@@ -87,7 +109,7 @@ struct TelemetryRequestLog {
 
 	private(set) var requests: [UInt32: Request] = [:]
 
-	mutating func sent(id: UInt32, kind: TelemetryRequestKind, nodeName: String, at now: Date) {
+	mutating func sent(id: UInt32, kind: TrackedRequest, nodeName: String, at now: Date) {
 		prune(now: now)
 		requests[id] = Request(kind: kind, nodeName: nodeName, sentAt: now)
 	}
@@ -97,7 +119,8 @@ struct TelemetryRequestLog {
 	mutating func routing(requestID: UInt32, error: Routing.Error, at now: Date) -> Failure? {
 		prune(now: now)
 		guard error != .none, let request = requests.removeValue(forKey: requestID) else { return nil }
-		let reason = RoutingError(rawValue: error.rawValue)?.display ?? String(localized: "Unknown")
+		// The full sentence: what happened and what can be done about it.
+		let reason = RoutingError(rawValue: error.rawValue)?.description ?? String(localized: "Unknown")
 		return Failure(kind: request.kind, nodeName: request.nodeName, reason: reason)
 	}
 
@@ -111,8 +134,8 @@ struct TelemetryRequestLog {
 	}
 }
 
-/// Watches the mesh for routing errors that answer telemetry requests, and publishes the
-/// failure for the app to show. Android's `RequestNakWatcher` does the same.
+/// Watches the mesh for routing errors that answer telemetry requests and position exchanges,
+/// and publishes the failure for the app to show. Android's `RequestNakWatcher` does the same.
 @MainActor
 final class TelemetryRequestTracker: ObservableObject {
 	static let shared = TelemetryRequestTracker()
@@ -120,7 +143,7 @@ final class TelemetryRequestTracker: ObservableObject {
 	@Published var failure: TelemetryRequestLog.Failure?
 	private var log = TelemetryRequestLog()
 
-	func sent(id: UInt32, kind: TelemetryRequestKind, nodeName: String) {
+	func sent(id: UInt32, kind: TrackedRequest, nodeName: String) {
 		log.sent(id: id, kind: kind, nodeName: nodeName, at: .now)
 	}
 
@@ -133,7 +156,7 @@ final class TelemetryRequestTracker: ObservableObject {
 		guard packet.decoded.requestID != 0,
 			  let routing = try? Routing(serializedBytes: packet.decoded.payload),
 			  let failure = log.routing(requestID: packet.decoded.requestID, error: routing.errorReason, at: .now) else { return }
-		Logger.mesh.warning("📊 Telemetry request \(packet.decoded.requestID, privacy: .public) for \(failure.kind.rawValue, privacy: .public) failed: \(failure.reason, privacy: .public)")
+		Logger.mesh.warning("📊 Request \(packet.decoded.requestID, privacy: .public) (\(String(describing: failure.kind), privacy: .public)) failed: \(failure.reason, privacy: .public)")
 		self.failure = failure
 	}
 

@@ -118,13 +118,13 @@ struct ContentView: View {
 				telemetryRequestFailure = failure
 				isShowingTelemetryRequestFailure = true
 			}
-			.hostedAlert("Telemetry Request Failed", isPresented: $isShowingTelemetryRequestFailure) {
+			.hostedAlert(telemetryRequestFailure?.title ?? String(localized: "Request Failed"), isPresented: $isShowingTelemetryRequestFailure) {
 				Button("OK", role: .cancel) {
 					TelemetryRequestTracker.shared.failure = nil
 				}
 			} message: {
 				if let failure = telemetryRequestFailure {
-					Text("The request for \(failure.kind.name) from \(failure.nodeName) failed: \(failure.reason)")
+					Text(failure.message)
 				}
 			}
 			.onChange(of: router.connectLinkRequest?.id) { _, _ in presentConnectLinkIfReady() }

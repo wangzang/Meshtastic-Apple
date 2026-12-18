@@ -88,7 +88,9 @@ extension AccessoryManager {
 		}
 	}
 
-	public func sendPosition(channel: Int32, destNum: Int64, hopsAway: Int32 = 0, wantResponse: Bool) async throws {
+	/// `exchangeWith`: the node's name when this is a position exchange, so a routing error
+	/// that answers it can be shown.
+	public func sendPosition(channel: Int32, destNum: Int64, hopsAway: Int32 = 0, wantResponse: Bool, exchangeWith nodeName: String? = nil) async throws {
 		guard let fromNodeNum = activeConnection?.device.num else {
 			throw PhonePositionError.notConnected
 		}
@@ -106,6 +108,13 @@ extension AccessoryManager {
 		if hopsAway > 0 {
 			meshPacket.hopLimit = UInt32(truncatingIfNeeded: hopsAway)
 		}
+		if nodeName != nil {
+			// The app picks the id, so a routing error can be matched to this exchange, and
+			// asks for an acknowledgment, so the radio reports a send that never arrives. A
+			// telemetry request is sent the same way.
+			meshPacket.id = UInt32.random(in: UInt32(UInt8.max)..<UInt32.max)
+			meshPacket.wantAck = true
+		}
 		var dataMessage = DataMessage()
 		if let serializedData: Data = try? positionPacket.serializedData() {
 			dataMessage.payload = serializedData
@@ -120,7 +129,18 @@ extension AccessoryManager {
 		var toRadio: ToRadio!
 		toRadio = ToRadio()
 		toRadio.packet = meshPacket
-		try await self.send(toRadio)
+		// Before the send, so a fast routing error from the connected radio finds its request.
+		if let nodeName {
+			TelemetryRequestTracker.shared.sent(id: meshPacket.id, kind: .positionExchange, nodeName: nodeName)
+		}
+		do {
+			try await self.send(toRadio)
+		} catch {
+			if nodeName != nil {
+				TelemetryRequestTracker.shared.forget(id: meshPacket.id)
+			}
+			throw error
+		}
 	}
 
 	public func getPositionFromPhoneGPS(destNum: Int64, fixedPosition: Bool) async throws -> Position? {

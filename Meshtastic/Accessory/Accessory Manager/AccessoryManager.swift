@@ -1085,6 +1085,7 @@ class AccessoryManager: ObservableObject, MqttClientProxyManagerDelegate {
 				case .remoteHardwareApp:
 					Logger.mesh.info("[Remote Hardware] packet received from \(packet.from.toHex(), privacy: .public)")
 				case .positionApp:
+					TelemetryRequestTracker.shared.deliverReply(packet)
 					await MeshPackets.shared.upsertPositionPacket(packet: packet)
 					WatchSessionManager.shared.sendNodesToWatch()
 					// Broadcast position to TAK clients
