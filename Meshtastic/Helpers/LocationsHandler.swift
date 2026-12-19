@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import UIKit
 import CoreLocation
 import OSLog
 
@@ -26,6 +27,7 @@ import OSLog
 		didSet {
 			updateAccuracyForRecordingState()
 			PerfLocation.event("recording", isRecording ? "on, best accuracy" : "off")
+			updateBackgroundSession()
 		}
 	}
 	@Published var isRecordingPaused = false
@@ -43,10 +45,8 @@ import OSLog
 	@Published
 	var backgroundActivity: Bool = UserDefaults.standard.bool(forKey: "BGActivitySessionStarted") {
 		didSet {
-			// Invalidate or create the background activity session based on the new value.
-			backgroundActivity ? self.background = CLBackgroundActivitySession() : self.background?.invalidate()
 			UserDefaults.standard.set(backgroundActivity, forKey: "BGActivitySessionStarted")
-			PerfLocation.event("bg_session", backgroundActivity ? "on" : "off")
+			updateBackgroundSession()
 		}
 	}
 
@@ -157,6 +157,13 @@ import OSLog
 	override init() {
 		super.init()
 		self.manager.delegate = self
+		// Stop and start location as the app leaves and comes back: see appDidEnterBackground.
+		NotificationCenter.default.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in
+			MainActor.assumeIsolated { self?.appDidEnterBackground() }
+		}
+		NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
+			MainActor.assumeIsolated { self?.appDidBecomeActive() }
+		}
 		#if !os(visionOS)
 		// Allow background location updates for continuous tracking.
 		self.manager.allowsBackgroundLocationUpdates = true
@@ -244,6 +251,63 @@ import OSLog
 			for location in locations {
 				self.recordLocation(location, isStationary: false)
 			}
+		}
+	}
+
+	// MARK: - Location while the app is in the background
+
+	/// Location was stopped because the app went to the background with nothing using it
+	/// there. It starts again when the app comes back.
+	private var stoppedForBackground = false
+
+	/// In the background, location is used only to share the phone's position with the node
+	/// and to record a route. Nothing else reads it until the app is open again.
+	var needsBackgroundLocation: Bool {
+		UserDefaults.provideLocation || isRecording
+	}
+
+	/// Leaving the app: stop location unless something uses it in the background. Running it
+	/// for nothing kept the app awake for hours and showed the location arrow the whole time.
+	func appDidEnterBackground() {
+		updateBackgroundSession()
+		guard !needsBackgroundLocation, locationDeliveryStarted else { return }
+		stopLocationUpdates()
+		stoppedForBackground = true
+		PerfLocation.event("bg_stop", "nothing uses location in the background")
+	}
+
+	/// At launch. A launch into the background (Bluetooth, a background task) starts location
+	/// only if something uses it there; otherwise it starts when the app is opened.
+	func startLocationUpdatesAtLaunch(inBackground: Bool) {
+		if inBackground, !needsBackgroundLocation {
+			stoppedForBackground = true
+			PerfLocation.event("bg_stop", "launched in the background, nothing uses location there")
+			return
+		}
+		startLocationUpdates(perfReason: "launch")
+	}
+
+	/// Back in the app: start location again if leaving the app stopped it.
+	func appDidBecomeActive() {
+		updateBackgroundSession()
+		guard stoppedForBackground else { return }
+		stoppedForBackground = false
+		startLocationUpdates(perfReason: "foreground")
+	}
+
+	/// Continuous Location Updates holds a background activity session, which keeps location
+	/// running when the app isn't open. Hold it only while something uses location there.
+	func updateBackgroundSession() {
+		let wanted = UserDefaults.standard.bool(forKey: "BGActivitySessionStarted")
+			&& needsBackgroundLocation
+			&& manager.authorizationStatus.allowsLocationUse
+		if wanted, background == nil {
+			background = CLBackgroundActivitySession()
+			PerfLocation.event("bg_session", "on")
+		} else if !wanted, let session = background {
+			session.invalidate()
+			background = nil
+			PerfLocation.event("bg_session", "off")
 		}
 	}
 

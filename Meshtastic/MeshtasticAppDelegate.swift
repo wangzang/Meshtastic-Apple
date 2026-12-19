@@ -37,13 +37,11 @@ class MeshtasticAppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificat
 		MeshLiveActivityManager.shared.start()
 		let locationsHandler = LocationsHandler.shared
 		MeshtasticPerf.launched(options: launchOptions)
-		locationsHandler.startLocationUpdates(perfReason: "launch")
-		// If a background activity session was previously active, reinstantiate it after the background launch.
-		// Not while the app isn't allowed location: the session still shows the location arrow, with
-		// nothing to deliver.
-		if locationsHandler.backgroundActivity, locationsHandler.manager.authorizationStatus.allowsLocationUse {
-			locationsHandler.backgroundActivity = true
-		}
+		locationsHandler.startLocationUpdatesAtLaunch(inBackground: application.applicationState == .background)
+		// If Continuous Location Updates is on, open its background activity session again after a
+		// background launch, but only when sharing the position or recording a route uses it, and
+		// the app is allowed location: otherwise the session shows the location arrow for nothing.
+		locationsHandler.updateBackgroundSession()
 		// Initialize TAK Server if enabled
 		Task { @MainActor in
 			TAKServerManager.shared.initializeOnStartup()
